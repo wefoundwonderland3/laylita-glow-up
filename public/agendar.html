@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agendar Cita | Laylita Glow Up</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .booking-wrapper {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .step-pill {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-pill);
+      padding: 8px 10px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .step-pill.active {
+      background: var(--accent-pink);
+      color: #FFFFFF;
+      border-color: var(--accent-pink);
+    }
+    .step-pill.done {
+      background: var(--bg-blush);
+      color: var(--accent-pink);
+    }
+    .booking-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-soft);
+    }
+    .form-group {
+      margin-bottom: 18px;
+    }
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+      color: var(--text-dark);
+    }
+    .form-control {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-cream);
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text-dark);
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .form-control:focus {
+      border-color: var(--accent-pink);
+      background: #FFFFFF;
+    }
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .slot-btn {
+      padding: 11px 8px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-cream);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-dark);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .slot-btn:hover:not(:disabled) {
+      border-color: var(--accent-pink);
+      background: var(--bg-blush);
+    }
+    .slot-btn.selected {
+      background: var(--accent-pink);
+      color: #FFFFFF;
+      border-color: var(--accent-pink);
+    }
+    .slot-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      text-decoration: line-through;
+      background: #F1F5F9;
+    }
+    .info-alert {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-top: 12px;
+    }
+    .error-alert {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #B91C1C;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .summary-pill {
+      background: var(--bg-blush);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+    }
+    .receipt-box {
+      text-align: center;
+    }
+    .receipt-code {
+      display: inline-block;
+      background: var(--bg-blush);
+      color: var(--accent-pink);
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: 0.06em;
+      padding: 10px 24px;
+      border-radius: var(--radius-pill);
+      border: 1.5px dashed var(--accent-pink);
+      margin: 12px 0 18px;
+    }
+    .receipt-details {
+      text-align: left;
+      background: var(--bg-cream);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+    }
+    .receipt-details p {
+      margin-bottom: 6px;
+    }
+    .step-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand-logo">
+        <span class="brand-title">Laylita Glow Up</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html#servicios">Servicios</a>
+        <a href="tests.html">Tests Glow</a>
+        <a href="index.html#about">Sobre mí</a>
+        <a href="agendar.html" class="btn btn-primary btn-sm">Agendar cita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container booking-wrapper">
+      <div class="section-header">
+        <span class="hero-badge">Reserva Online Sin Registro</span>
+        <h1>Agenda tu turno</h1>
+        <p>Elige tu tratamiento, escoge una hora libre y recibe tu código de solicitud al instante.</p>
+      </div>
+
+      <!-- Indicador de 4 pasos (RNF-01) -->
+      <div class="stepper">
+        <div class="step-pill active" id="ind-1">1. Servicio</div>
+        <div class="step-pill" id="ind-2">2. Fecha y Hora</div>
+        <div class="step-pill" id="ind-3">3. Tus Datos</div>
+        <div class="step-pill" id="ind-4">4. Comprobante</div>
+      </div>
+
+      <div class="booking-card">
+        <div id="global-error" class="error-alert"></div>
+
+        <!-- PASO 1: Selección de servicio -->
+        <div id="step-1">
+          <h2 style="font-size: 1.7rem; margin-bottom: 14px;">Paso 1: Elige tu tratamiento</h2>
+          <div id="preselect-banner" class="info-alert" style="display: none; margin-bottom: 16px;"></div>
+
+          <div class="form-group">
+            <label for="select-servicio">Tratamiento disponible</label>
+            <select id="select-servicio" class="form-control">
+              <option value="">Cargando servicios...</option>
+            </select>
+          </div>
+
+          <div id="servicio-preview" class="summary-pill" style="display: none;"></div>
+
+          <div class="step-actions" style="justify-content: flex-end;">
+            <button type="button" id="btn-to-step2" class="btn btn-primary">Continuar a fecha y hora</button>
+          </div>
+        </div>
+
+        <!-- PASO 2: Fecha y franjas de 15 min -->
+        <div id="step-2" style="display: none;">
+          <h2 style="font-size: 1.7rem; margin-bottom: 14px;">Paso 2: Fecha y horario libre</h2>
+          <div id="summary-step2" class="summary-pill"></div>
+
+          <div class="form-group">
+            <label for="input-fecha">Selecciona el día de tu cita</label>
+            <input type="date" id="input-fecha" class="form-control" />
+          </div>
+
+          <div class="form-group">
+            <label>Horarios disponibles (bloques de 15 min)</label>
+            <div id="slots-container" class="slots-grid">
+              <p style="color: var(--text-muted); font-size: 0.9rem;">Selecciona una fecha para ver horarios libres.</p>
+            </div>
+          </div>
+
+          <div class="info-alert">
+            Por organización de agenda, las reservas web requieren al menos <strong>4 horas de anticipación</strong>. Si buscas un turno para hoy mismo, escríbenos directo por WhatsApp.
+          </div>
+
+          <div class="step-actions">
+            <button type="button" id="btn-back-1" class="btn btn-soft">Atrás</button>
+            <button type="button" id="btn-to-step3" class="btn btn-primary">Continuar con mis datos</button>
+          </div>
+        </div>
+
+        <!-- PASO 3: Datos de contacto -->
+        <div id="step-3" style="display: none;">
+          <h2 style="font-size: 1.7rem; margin-bottom: 14px;">Paso 3: Tus datos de contacto</h2>
+          <div id="summary-step3" class="summary-pill"></div>
+
+          <form id="booking-form">
+            <div class="form-group">
+              <label for="input-nombre">Nombre y apellido *</label>
+              <input type="text" id="input-nombre" class="form-control" placeholder="Ej. Camila Mendoza" required minlength="3" />
+            </div>
+
+            <div class="form-group">
+              <label for="input-telefono">Número de WhatsApp (Ecuador) *</label>
+              <input type="tel" id="input-telefono" class="form-control" placeholder="Ej. 0991234567" required pattern="[0-9+\s]{9,15}" />
+            </div>
+
+            <div class="form-group">
+              <label for="input-correo">Correo electrónico *</label>
+              <input type="email" id="input-correo" class="form-control" placeholder="Ej. camila@gmail.com" required />
+            </div>
+
+            <div class="step-actions">
+              <button type="button" id="btn-back-2" class="btn btn-soft">Atrás</button>
+              <button type="submit" id="btn-submit-booking" class="btn btn-primary">Confirmar solicitud de cita</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- PASO 4: Comprobante LGU-XXX + WhatsApp (MOD-04) -->
+        <div id="step-4" style="display: none;" class="receipt-box">
+          <span class="card-tag">Solicitud Registrada</span>
+          <h2 style="font-size: 2rem; margin-top: 8px;">¡Tu horario quedó pre-reservado!</h2>
+          <p style="color: var(--text-muted);">Guarda tu código de solicitud y envíalo por WhatsApp para confirmar tu asistencia.</p>
+
+          <div class="receipt-code" id="receipt-codigo">LGU-000</div>
+
+          <div class="receipt-details" id="receipt-details"></div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <a id="btn-whatsapp-confirm" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">
+              Enviar comprobante por WhatsApp
+            </a>
+            <a href="index.html" class="btn btn-soft">Volver al inicio</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© 2026 Laylita Glow Up • Guayaquil, Ecuador.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/booking.js"></script>
+</body>
+</html>
