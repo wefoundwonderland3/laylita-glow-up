@@ -1,3 +1,4 @@
+import { DEFAULT_SERVICES } from "./default-services.js";
 import { db, auth } from "./firebase-config.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
@@ -454,3 +455,17 @@ window.toggleServicio = async (id, nuevoEstado) => {
   await updateDoc(doc(db, "servicios", id), { activo: nuevoEstado });
   await loadAdminServicios();
 };
+
+document.getElementById("btn-seed-services")?.addEventListener("click", async () => {
+  try {
+    for (const srv of DEFAULT_SERVICES) {
+      const { id, ...data } = srv;
+      await setDoc(doc(db, "servicios", id), data, { merge: true });
+    }
+    await loadAdminServicios();
+    alert("¡Listo! Los 5 servicios base ya están guardados en Firestore y sincronizados con las reglas de reserva.");
+  } catch (err) {
+    console.error(err);
+    alert("Error al inicializar servicios. Verifica que tu UID esté en firestore.rules.");
+  }
+});

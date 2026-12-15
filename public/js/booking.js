@@ -1,3 +1,4 @@
+import { DEFAULT_SERVICES } from "./default-services.js";
 import { db, BUSINESS_CONFIG } from "./firebase-config.js";
 import {
   collection,
@@ -86,31 +87,27 @@ function generateBookingCode() {
   return `LGU-${randomNum}${letter}`;
 }
 
-// Cargar catálogo activo (RF-01) y resolver preselección desde index.html o tests.html
 async function initBooking() {
   inputFecha.min = getTodayLocalStr();
 
   try {
     const q = query(collection(db, "servicios"), where("activo", "==", true));
     const snap = await getDocs(q);
-    state.servicios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    state.servicios.sort((a, b) => Number(a.precio) - Number(b.precio));
+    state.servicios = !snap.empty
+      ? snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      : [...DEFAULT_SERVICES];
 
-    if (state.servicios.length === 0) {
-      selectServicio.innerHTML = `<option value="">No hay servicios disponibles</option>`;
-      return;
-    }
+    state.servicios.sort((a, b) => Number(a.precio) - Number(b.precio));
 
     selectServicio.innerHTML = `<option value="">-- Selecciona un servicio --</option>` +
       state.servicios.map(s =>
         `<option value="${s.id}">${s.nombre} (${s.duracionMin} min — $${Number(s.precio).toFixed(2)})</option>`
       ).join("");
 
-    // Revisar parámetros de URL (?servicio=ID o ?sugerencia=keyword&nota=...)
     const params = new URLSearchParams(window.location.search);
     const paramId = params.get("servicio");
-    const paramSug = params.get("sugerencia");
     const paramNota = params.get("nota");
+    const isDirect = params.get("direct") === "1";
 
     if (paramNota) {
       state.notaTest = paramNota;
@@ -121,23 +118,23 @@ async function initBooking() {
     if (paramId && state.servicios.some(s => s.id === paramId)) {
       selectServicio.value = paramId;
       handleServiceChange();
-    } else if (paramSug) {
-      const match = state.servicios.find(s =>
-        s.nombre.toLowerCase().includes(paramSug.toLowerCase()) ||
-        s.descripcion.toLowerCase().includes(paramSug.toLowerCase())
-      );
-      if (match) {
-        selectServicio.value = match.id;
-        handleServiceChange();
-        if (!paramNota) {
-          preselectBanner.innerHTML = `✨ Preseleccionamos <strong>${match.nombre}</strong> según el resultado de tu test.`;
-          preselectBanner.style.display = "block";
-        }
+
+      // Si viene desde catálogo o test, saltar directo al Paso 2 (Fecha y Hora)
+      if (isDirect && state.selectedService) {
+        const s = state.selectedService;
+        document.getElementById("summary-step2").innerHTML =
+          `Tratamiento elegido: <strong>${s.nombre}</strong> (${s.duracionMin} min • $${Number(s.precio).toFixed(2)})` +
+          (state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${state.notaTest}</span>` : "");
+        goToStep(2);
       }
     }
   } catch (err) {
     console.error("Error cargando servicios:", err);
-    showError("No se pudo conectar con la base de datos. Revisa tu conexión o configuración.");
+    state.servicios = [...DEFAULT_SERVICES];
+    selectServicio.innerHTML = `<option value="">-- Selecciona un servicio --</option>` +
+      state.servicios.map(s =>
+        `<option value="${s.id}">${s.nombre} (${s.duracionMin} min — $${Number(s.precio).toFixed(2)})</option>`
+      ).join("");
   }
 }
 

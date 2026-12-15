@@ -1,4 +1,5 @@
 import { db, BUSINESS_CONFIG } from "./firebase-config.js";
+import { DEFAULT_SERVICES } from "./default-services.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const grid = document.getElementById("services-grid");
@@ -7,7 +8,6 @@ const waDirectBtn = document.getElementById("btn-wa-direct");
 
 let allServices = [];
 
-// Configurar enlace directo de WhatsApp (RF-08)
 if (waDirectBtn) {
   const msg = encodeURIComponent("Hola Laylita Glow Up ✨ Quisiera hacer una consulta sobre sus servicios de cejas y pestañas.");
   waDirectBtn.href = `https://wa.me/${BUSINESS_CONFIG.whatsappNumber}?text=${msg}`;
@@ -45,7 +45,7 @@ function renderServices(filter = "todos") {
             <span class="meta-duration">⏱ ${service.duracionMin} min</span>
             <span class="meta-price">$${Number(service.precio).toFixed(2)}</span>
           </div>
-          <a href="agendar.html?servicio=${encodeURIComponent(service.id)}" class="btn btn-primary" style="width: 100%;">
+          <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&direct=1" class="btn btn-primary" style="width: 100%;">
             Agendar este servicio
           </a>
         </div>
@@ -59,21 +59,18 @@ async function loadCatalog() {
     const q = query(collection(db, "servicios"), where("activo", "==", true));
     const snapshot = await getDocs(q);
 
-    allServices = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
+    if (!snapshot.empty) {
+      allServices = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } else {
+      allServices = [...DEFAULT_SERVICES];
+    }
 
-    // Ordenar por precio ascendente para lectura clara
     allServices.sort((a, b) => Number(a.precio) - Number(b.precio));
     renderServices("todos");
   } catch (error) {
-    console.error("Error cargando catálogo:", error);
-    grid.innerHTML = `
-      <div class="state-box">
-        No se pudo conectar con el catálogo. Verifica tu configuración de Firebase en <code>js/firebase-config.js</code>.
-      </div>
-    `;
+    console.warn("Usando catálogo base local:", error);
+    allServices = [...DEFAULT_SERVICES].sort((a, b) => Number(a.precio) - Number(b.precio));
+    renderServices("todos");
   }
 }
 
