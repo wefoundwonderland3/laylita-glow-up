@@ -228,24 +228,36 @@ window.cancelarCita = async codigo => {
   try {
     const resRef = doc(db, "reservas", codigo);
     await runTransaction(db, async tx => {
+      // 1. TODAS LAS LECTURAS PRIMERO (regla estricta de Firestore runTransaction)
       const resSnap = await tx.get(resRef);
-      if (!resSnap.exists()) return;
+      if (!resSnap.exists()) throw new Error("La cita no existe.");
       const r = resSnap.data();
 
-      for (const bId of r.bloques || []) {
-        const bRef = doc(db, "bloques_ocupados", bId);
-        const bSnap = await tx.get(bRef);
-        if (bSnap.exists() && bSnap.data().codigoCita === codigo) {
-          tx.delete(bRef);
-        }
+      const blockRefs = (r.bloques || []).map(bId => doc(db, "bloques_ocupados", bId));
+      const blockSnaps = [];
+      for (const bRef of blockRefs) {
+        blockSnaps.push(await tx.get(bRef));
       }
+
+      // 2. TODAS LAS ESCRITURAS / BORRADOS DESPUÉS
+      blockSnaps.forEach((bSnap, idx) => {
+        if (bSnap.exists() && bSnap.data().codigoCita === codigo) {
+          tx.delete(blockRefs[idx]);
+        }
+      });
+
       tx.update(resRef, { estado: "cancelada" });
     });
 
     await loadReservas();
+    if (typeof showServiceFeedback === "function") {
+      showServiceFeedback(`✅ Cita ${codigo} cancelada y bloques horarios liberados.`);
+    } else {
+      alert(`Cita ${codigo} cancelada y horario liberado.`);
+    }
   } catch (err) {
-    console.error(err);
-    alert("No se pudo cancelar la cita.");
+    console.error("Error al cancelar cita:", err);
+    alert(`No se pudo cancelar la cita: ${err.message}`);
   }
 };
 
@@ -340,22 +352,41 @@ async function loadBloqueos() {
 }
 
 window.eliminarBloqueo = async bloqueoId => {
-  if (!confirm("¿Liberar este bloqueo manual?")) return;
-  const bloqRef = doc(db, "bloqueos_admin", bloqueoId);
-  await runTransaction(db, async tx => {
-    const snap = await tx.get(bloqRef);
-    if (!snap.exists()) return;
-    const data = snap.data();
-    for (const bId of data.bloques || []) {
-      const bRef = doc(db, "bloques_ocupados", bId);
-      const bSnap = await tx.get(bRef);
-      if (bSnap.exists() && bSnap.data().estado === "bloqueo_admin") {
-        tx.delete(bRef);
+  if (!confirm("¿Liberar este bloqueo manual y volver a habilitar las horas en la agenda?")) return;
+  try {
+    const bloqRef = doc(db, "bloqueos_admin", bloqueoId);
+    await runTransaction(db, async tx => {
+      // 1. TODAS LAS LECTURAS PRIMERO
+      const snap = await tx.get(bloqRef);
+      if (!snap.exists()) return;
+      const data = snap.data();
+
+      const blockRefs = (data.bloques || []).map(bId => doc(db, "bloques_ocupados", bId));
+      const blockSnaps = [];
+      for (const bRef of blockRefs) {
+        blockSnaps.push(await tx.get(bRef));
       }
+
+      // 2. TODOS LOS BORRADOS DESPUÉS
+      blockSnaps.forEach((bSnap, idx) => {
+        if (bSnap.exists() && bSnap.data().estado === "bloqueo_admin") {
+          tx.delete(blockRefs[idx]);
+        }
+      });
+
+      tx.delete(bloqRef);
+    });
+
+    await loadBloqueos();
+    if (typeof showServiceFeedback === "function") {
+      showServiceFeedback("✅ Bloqueo eliminado y horarios habilitados nuevamente.");
+    } else {
+      alert("Bloqueo eliminado correctamente.");
     }
-    tx.delete(bloqRef);
-  });
-  await loadBloqueos();
+  } catch (err) {
+    console.error("Error al eliminar bloqueo:", err);
+    alert(`No se pudo eliminar el bloqueo: ${err.message}`);
+  }
 };
 
 // ==========================================
