@@ -55,22 +55,22 @@ function renderServices(filter = "todos") {
 }
 
 async function loadCatalog() {
+  // 1. Pintar de inmediato los 5 servicios base para que nunca se quede cargando
+  allServices = [...DEFAULT_SERVICES].sort((a, b) => Number(a.precio) - Number(b.precio));
+  renderServices("todos");
+
+  // 2. Sincronizar en segundo plano con Cloud Firestore si hay cambios en Admin
   try {
     const q = query(collection(db, "servicios"), where("activo", "==", true));
     const snapshot = await getDocs(q);
 
     if (!snapshot.empty) {
       allServices = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    } else {
-      allServices = [...DEFAULT_SERVICES];
+      allServices.sort((a, b) => Number(a.precio) - Number(b.precio));
+      renderServices("todos");
     }
-
-    allServices.sort((a, b) => Number(a.precio) - Number(b.precio));
-    renderServices("todos");
   } catch (error) {
-    console.warn("Usando catálogo base local:", error);
-    allServices = [...DEFAULT_SERVICES].sort((a, b) => Number(a.precio) - Number(b.precio));
-    renderServices("todos");
+    console.warn("Mostrando catálogo base local:", error);
   }
 }
 
