@@ -364,37 +364,69 @@ window.eliminarBloqueo = async bloqueoId => {
 const formServ = document.getElementById("form-servicio");
 const btnCancelEdit = document.getElementById("btn-cancel-edit");
 const servFeedback = document.getElementById("serv-feedback");
+const btnSeedServices = document.getElementById("btn-seed-services");
 
-// Convierte "Depilación de cejas con hilo" -> "depilacion-de-cejas-con-hilo"
 function slugifyServiceName(name) {
   return name
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // elimina tildes y diéresis
-    .replace(/[^a-z0-9]+/g, "-")     // reemplaza espacios y símbolos por guiones
-    .replace(/^-+|-+$/g, "")         // quita guiones al inicio o final
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 }
 
+// Toast flotante + banner inline para confirmación visual inmediata
 let feedbackTimer = null;
 function showServiceFeedback(message, isError = false) {
-  if (!servFeedback) return;
   clearTimeout(feedbackTimer);
-  servFeedback.textContent = message;
-  servFeedback.style.background = isError ? "#FEE2E2" : "#DCFCE7";
-  servFeedback.style.color = isError ? "#B91C1C" : "#166534";
-  servFeedback.style.borderColor = isError ? "#FCA5A5" : "#86EFAC";
-  servFeedback.style.display = "block";
-  servFeedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  if (servFeedback) {
+    servFeedback.textContent = message;
+    servFeedback.style.background = isError ? "#FEE2E2" : "#DCFCE7";
+    servFeedback.style.color = isError ? "#B91C1C" : "#166534";
+    servFeedback.style.borderColor = isError ? "#FCA5A5" : "#4ADE80";
+    servFeedback.style.display = "block";
+  }
+
+  let toast = document.getElementById("admin-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "admin-toast";
+    Object.assign(toast.style, {
+      position: "fixed",
+      bottom: "24px",
+      right: "24px",
+      zIndex: "9999",
+      padding: "14px 20px",
+      borderRadius: "14px",
+      fontWeight: "600",
+      fontSize: "0.92rem",
+      boxShadow: "0 12px 28px rgba(0,0,0,0.16)",
+      maxWidth: "380px",
+      transition: "opacity 0.25s ease"
+    });
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = message;
+  toast.style.background = isError ? "#B91C1C" : "#166534";
+  toast.style.color = "#FFFFFF";
+  toast.style.opacity = "1";
+  toast.style.display = "block";
 
   feedbackTimer = setTimeout(() => {
-    servFeedback.style.display = "none";
-  }, 6000);
+    if (servFeedback) servFeedback.style.display = "none";
+    if (toast) toast.style.opacity = "0";
+    setTimeout(() => {
+      if (toast) toast.style.display = "none";
+    }, 300);
+  }, 5500);
 }
 
 formServ.addEventListener("submit", async e => {
   e.preventDefault();
-  const existingId = document.getElementById("serv-id").value;
+  const existingId = document.getElementById("serv-id").value.trim();
   const nombre = document.getElementById("serv-nombre").value.trim();
   const payload = {
     nombre,
@@ -407,24 +439,34 @@ formServ.addEventListener("submit", async e => {
 
   const btnSave = document.getElementById("btn-save-serv");
   btnSave.disabled = true;
+  btnSave.textContent = "Guardando...";
 
   try {
-    const targetId = existingId || slugifyServiceName(nombre) || `servicio-${Date.now()}`;
+    const cleanSlug = slugifyServiceName(nombre) || `servicio-${Date.now()}`;
+    // Si no había ID previo o si el ID previo era aleatorio de Firestore (20 chars alfanuméricos sin guiones), usa el slug legible
+    const isRandomId = existingId && !existingId.includes("-") && existingId.length >= 16;
+    const targetId = isRandomId ? cleanSlug : (existingId || cleanSlug);
+
     await setDoc(doc(db, "servicios", targetId), payload, { merge: true });
+
+    if (isRandomId && existingId !== targetId) {
+      await deleteDoc(doc(db, "servicios", existingId));
+    }
 
     resetServiceForm();
     await loadAdminServicios();
 
-    if (existingId) {
-      showServiceFeedback(`✅ Cambios guardados correctamente en "${nombre}" (ID: ${targetId}).`);
-    } else {
-      showServiceFeedback(`✅ Servicio "${nombre}" agregado al catálogo (ID en Firestore: ${targetId}).`);
-    }
+    showServiceFeedback(
+      existingId
+        ? `✅ Servicio "${nombre}" actualizado (ID: ${targetId}).`
+        : `✅ Servicio "${nombre}" guardado en Firestore (ID: ${targetId}).`
+    );
   } catch (err) {
     console.error(err);
-    showServiceFeedback("⚠️ Error al guardar el servicio. Verifica tu conexión o permisos de admin.", true);
+    showServiceFeedback(`⚠️ Error al guardar: ${err.message}`, true);
   } finally {
     btnSave.disabled = false;
+    btnSave.textContent = document.getElementById("serv-id").value ? "Actualizar servicio" : "Guardar servicio";
   }
 });
 
@@ -444,48 +486,49 @@ async function loadAdminServicios() {
   try {
     const snap = await getDocs(collection(db, "servicios"));
     cloudServices = snap.docs.map(d => ({ id: d.id, ...d.data(), inCloud: true }));
+    cloudServices.sort((a, b) => Number(a.precio) - Number(b.precio));
   } catch (err) {
     console.warn("No se pudo leer servicios desde Firestore:", err);
+  }
+
+  // Ocultar el botón de sincronización si Firestore ya tiene servicios cargados
+  if (btnSeedServices) {
+    btnSeedServices.style.display = cloudServices.length === 0 ? "inline-flex" : "none";
   }
 
   const servicesToDisplay = cloudServices.length > 0
     ? cloudServices
     : DEFAULT_SERVICES.map(s => ({ ...s, inCloud: false }));
 
-  listEl.innerHTML = (cloudServices.length === 0
-    ? `<div class="status-banner" style="margin-bottom: 16px;">
-         <span>⚠️ Estos 10 servicios se muestran desde el catálogo base local. Pulsa <strong>"✨ Sincronizar los 10 servicios base en Firestore"</strong> arriba para guardarlos en la nube.</span>
-       </div>`
-    : "") +
-    servicesToDisplay.map(s => `
-      <div class="reserva-item">
-        <div>
-          <span class="badge-estado ${s.activo ? "badge-confirmada" : "badge-expirada"}">
-            ${s.activo ? "Activo" : "Oculto"}
-          </span>
-          <span style="font-size: 0.78rem; color: var(--text-muted); margin-left: 6px; font-family: monospace;">
-            ID: ${s.id}
-          </span>
-          <div style="margin-top: 6px;">
-            <strong>${s.nombre}</strong>
-          </div>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
-            ${s.descripcion} • <strong>${s.duracionMin} min</strong> • <strong>$${Number(s.precio).toFixed(2)}</strong>
-          </p>
+  listEl.innerHTML = servicesToDisplay.map(s => `
+    <div class="reserva-item">
+      <div>
+        <span class="badge-estado ${s.activo ? "badge-confirmada" : "badge-expirada"}">
+          ${s.activo ? "Activo" : "Oculto"}
+        </span>
+        <span style="font-size: 0.78rem; color: var(--text-muted); margin-left: 6px; font-family: monospace;">
+          ID: ${s.id}
+        </span>
+        <div style="margin-top: 6px;">
+          <strong>${s.nombre}</strong>
         </div>
-        <div class="admin-actions">
-          <button class="btn btn-soft btn-sm" onclick='window.editarServicio(${JSON.stringify({ id: s.id, nombre: s.nombre, categoria: s.categoria || "pestanas", duracionMin: s.duracionMin, precio: s.precio, descripcion: s.descripcion })})'>Editar</button>
-          ${s.inCloud ? `
-            <button class="btn btn-soft btn-sm" onclick="window.toggleServicio('${s.id}', ${!s.activo}, '${s.nombre.replace(/'/g, "\\'")}')">
-              ${s.activo ? "Desactivar" : "Activar"}
-            </button>
-            <button class="btn btn-danger btn-sm" onclick="window.eliminarServicio('${s.id}', '${s.nombre.replace(/'/g, "\\'")}')">
-              Eliminar
-            </button>
-          ` : ""}
-        </div>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+          ${s.descripcion} • <strong>${s.duracionMin} min</strong> • <strong>$${Number(s.precio).toFixed(2)}</strong>
+        </p>
       </div>
-    `).join("");
+      <div class="admin-actions">
+        <button class="btn btn-soft btn-sm" onclick='window.editarServicio(${JSON.stringify({ id: s.id, nombre: s.nombre, categoria: s.categoria || "pestanas", duracionMin: s.duracionMin, precio: s.precio, descripcion: s.descripcion })})'>Editar</button>
+        ${s.inCloud ? `
+          <button class="btn btn-soft btn-sm" onclick="window.toggleServicio('${s.id}', ${!s.activo}, '${s.nombre.replace(/'/g, "\\'")}')">
+            ${s.activo ? "Desactivar" : "Activar"}
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="window.eliminarServicio('${s.id}', '${s.nombre.replace(/'/g, "\\'")}')">
+            Eliminar
+          </button>
+        ` : ""}
+      </div>
+    </div>
+  `).join("");
 }
 
 window.editarServicio = s => {
@@ -503,7 +546,7 @@ window.editarServicio = s => {
 window.toggleServicio = async (id, nuevoEstado, nombre) => {
   await updateDoc(doc(db, "servicios", id), { activo: nuevoEstado });
   await loadAdminServicios();
-  showServiceFeedback(`✅ El servicio "${nombre}" ahora está ${nuevoEstado ? "Activo (visible en catálogo)" : "Oculto"}.`);
+  showServiceFeedback(`✅ "${nombre}" ahora está ${nuevoEstado ? "Activo" : "Oculto"}.`);
 };
 
 window.eliminarServicio = async (id, nombre) => {
@@ -513,22 +556,21 @@ window.eliminarServicio = async (id, nombre) => {
   showServiceFeedback(`🗑️ Servicio "${nombre}" eliminado de Firestore.`);
 };
 
-document.getElementById("btn-seed-services")?.addEventListener("click", async () => {
-  const btn = document.getElementById("btn-seed-services");
-  btn.disabled = true;
-  btn.textContent = "Sincronizando con Firestore...";
+btnSeedServices?.addEventListener("click", async () => {
+  btnSeedServices.disabled = true;
+  btnSeedServices.textContent = "Sincronizando...";
   try {
     for (const srv of DEFAULT_SERVICES) {
       const { id, ...data } = srv;
       await setDoc(doc(db, "servicios", id), data, { merge: true });
     }
     await loadAdminServicios();
-    showServiceFeedback("✅ Los 10 servicios base se sincronizaron correctamente con Cloud Firestore.");
+    showServiceFeedback("✅ Los 10 servicios base se cargaron en Cloud Firestore.");
   } catch (err) {
     console.error(err);
     showServiceFeedback("⚠️ Error al sincronizar con Firestore.", true);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "✨ Sincronizar los 10 servicios base en Firestore";
+    btnSeedServices.disabled = false;
+    btnSeedServices.textContent = "✨ Cargar servicios base iniciales";
   }
 });

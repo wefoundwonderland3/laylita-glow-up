@@ -191,20 +191,21 @@
 
       <!-- PESTAÑA 3: CRUD Catálogo de Servicios -->
       <section id="tab-servicios" class="panel-box" style="display: none;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
           <div>
             <h2 style="font-size: 1.6rem;">Gestionar catálogo de servicios</h2>
             <p style="color: var(--text-muted); font-size: 0.9rem;">
               La duración debe ser múltiplo de 15 minutos (de 15 min a 120 min) para sincronizar con los bloques horarios.
             </p>
           </div>
-          <button type="button" id="btn-seed-services" class="btn btn-primary btn-sm">
-            ✨ Sincronizar los 10 servicios base en Firestore
+          <!-- Solo visible automáticamente si Firestore está vacío -->
+          <button type="button" id="btn-seed-services" class="btn btn-soft btn-sm" style="display: none;">
+            ✨ Cargar servicios base iniciales
           </button>
         </div>
 
-        <!-- Banner de reafirmación UX al crear o editar servicios -->
-        <div id="serv-feedback" style="display: none; background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px; font-weight: 600; font-size: 0.92rem;"></div>
+        <!-- Banner fijo de confirmación UX -->
+        <div id="serv-feedback" style="display: none; background: #DCFCE7; color: #166534; border: 1.5px solid #4ADE80; border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 18px; font-weight: 600; font-size: 0.94rem;"></div>
 
         <form id="form-servicio">
           <input type="hidden" id="serv-id" />
