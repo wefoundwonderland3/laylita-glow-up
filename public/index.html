@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laylita Glow Up | Estudio de Cejas y Pestañas en Guayaquil</title>
+  <meta name="description" content="Resalta tu mirada con diseños personalizados de cejas y pestañas en Guayaquil. Realiza nuestro test de orientación y agenda tu cita online." />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- Navegación -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand-logo">
+        <span class="brand-title">Laylita Glow Up</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#servicios" class="active">Servicios</a>
+        <a href="tests.html">Tests Glow</a>
+        <a href="#about">Sobre mí</a>
+        <a href="agendar.html" class="btn btn-primary btn-sm">Agendar cita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <span class="hero-badge">Guayaquil, Ecuador • Cejas &amp; Pestañas</span>
+        <h1>Tu mirada, en su versión más <span>suave y natural</span></h1>
+        <p>
+          Agenda tu cita en segundos sin esperar mensajes, descubre qué estilo favorece más a tus ojos con nuestros tests interactivos y prepárate para tu glow up.
+        </p>
+        <div class="hero-actions">
+          <a href="agendar.html" class="btn btn-primary">Reservar mi cita</a>
+          <a href="tests.html" class="btn btn-soft">¿No sabes qué elegir? Haz el test</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catálogo de Servicios (MOD-01) -->
+    <section id="servicios" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Catálogo de Servicios</h2>
+          <p>Precios transparentes en USD y duración estimada para que organices tu día sin apuros.</p>
+        </div>
+
+        <div class="filter-bar" id="filter-bar">
+          <button class="filter-pill active" data-filter="todos">Todos</button>
+          <button class="filter-pill" data-filter="cejas">Cejas</button>
+          <button class="filter-pill" data-filter="pestanas">Pestañas</button>
+        </div>
+
+        <div class="services-grid" id="services-grid">
+          <div class="state-box">Cargando tratamientos disponibles...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Acceso a Tests Interactivos (MOD-02) -->
+    <section class="section">
+      <div class="container">
+        <div class="tests-banner">
+          <div>
+            <span class="card-tag">Orientación Estética</span>
+            <h2>¿Primera vez o buscas cambiar de estilo?</h2>
+            <p>
+              Responde 3 preguntas rápidas y te sugerimos el tratamiento o diseño de pestañas ideal según tu rutina y la forma de tus ojos.
+            </p>
+            <a href="tests.html" class="btn btn-primary">Probar Tests Interactivos</a>
+          </div>
+          <div class="tests-cards-mini">
+            <a href="tests.html?tab=test1" class="mini-pill-card">
+              <strong>Test 1 • ¿Qué servicio va contigo?</strong>
+              <span>Elige entre laminado, lifting o extensiones según tu mantenimiento diario.</span>
+            </a>
+            <a href="tests.html?tab=test2" class="mini-pill-card">
+              <strong>Test 2 • Diseño de pestañas por tipo de ojo</strong>
+              <span>Descubre si te favorece más un efecto Cat-Eye, Doll-Eye o curvatura L.</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Me (RF-02) -->
+    <section id="about" class="section">
+      <div class="container">
+        <div class="about-box">
+          <div class="about-avatar">
+            <div class="avatar-monogram">LG</div>
+            <h3>Layla Sarmiento</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Lash &amp; Brow Artist • Guayaquil</p>
+          </div>
+          <div>
+            <span class="card-tag">About Me</span>
+            <h2 style="font-size: 2rem; margin-bottom: 12px;">Cuidado detallado y personalizado para cada mirada</h2>
+            <p style="color: var(--text-muted);">
+              En <strong>Laylita Glow Up</strong> trabajamos cada sesión sin prisas, cuidando la salud de tu pestaña y vello natural. Antes de iniciar cualquier aplicación realizamos una valoración presencial para adaptar el diseño, largo y curvatura a tus facciones.
+            </p>
+            <div class="about-highlights">
+              <span class="highlight-chip">Materiales hipoalergénicos</span>
+              <span class="highlight-chip">Visagismo personalizado</span>
+              <span class="highlight-chip">Ambiente tranquilo y seguro</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+              <a id="btn-wa-direct" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">Escribir por WhatsApp</a>
+              <a href="https://instagram.com" target="_blank" rel="noopener" class="btn btn-soft btn-sm">Ver trabajos en Instagram</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="index.html">Inicio</a>
+        <a href="tests.html">Tests</a>
+        <a href="agendar.html">Agendar</a>
+        <a href="login.html">Acceso Admin</a>
+      </div>
+      <p>© 2026 Laylita Glow Up • Guayaquil, Ecuador. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/catalog.js"></script>
+</body>
+</html>
