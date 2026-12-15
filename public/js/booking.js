@@ -87,54 +87,78 @@ function generateBookingCode() {
   return `LGU-${randomNum}${letter}`;
 }
 
+function populateServiceSelect() {
+  const previousValue = selectServicio.value;
+  selectServicio.innerHTML = `<option value="">-- Selecciona un servicio --</option>` +
+    state.servicios.map(s =>
+      `<option value="${s.id}">${s.nombre} (${s.duracionMin} min — $${Number(s.precio).toFixed(2)})</option>`
+    ).join("");
+  if (previousValue && state.servicios.some(s => s.id === previousValue)) {
+    selectServicio.value = previousValue;
+  }
+}
+
 async function initBooking() {
   inputFecha.min = getTodayLocalStr();
 
+  // 1. Cargar de inmediato los 5 servicios base en el desplegable para que nunca salga vacío
+  state.servicios = [...DEFAULT_SERVICES].sort((a, b) => Number(a.precio) - Number(b.precio));
+  populateServiceSelect();
+
+  // 2. Aplicar preselección si viene desde index.html (?servicio=ID) o tests.html
+  const params = new URLSearchParams(window.location.search);
+  const paramId = params.get("servicio");
+  const paramSug = params.get("sugerencia");
+  const paramNota = params.get("nota");
+  const isDirect = params.get("direct") === "1";
+
+  if (paramNota) {
+    state.notaTest = paramNota;
+    preselectBanner.innerHTML = `✨ Diseño sugerido en tu test: <strong>${paramNota}</strong>`;
+    preselectBanner.style.display = "block";
+  }
+
+  let matchedService = null;
+  if (paramId) {
+    matchedService = state.servicios.find(s => s.id === paramId) || null;
+  } else if (paramSug) {
+    matchedService = state.servicios.find(s =>
+      s.nombre.toLowerCase().includes(paramSug.toLowerCase()) ||
+      s.descripcion.toLowerCase().includes(paramSug.toLowerCase())
+    ) || null;
+  }
+
+  if (matchedService) {
+    selectServicio.value = matchedService.id;
+    handleServiceChange();
+    if (!paramNota && paramSug) {
+      preselectBanner.innerHTML = `✨ Preseleccionamos <strong>${matchedService.nombre}</strong> según el resultado de tu test.`;
+      preselectBanner.style.display = "block";
+    }
+    if (isDirect && state.selectedService) {
+      const s = state.selectedService;
+      document.getElementById("summary-step2").innerHTML =
+        `Tratamiento elegido: <strong>${s.nombre}</strong> (${s.duracionMin} min • $${Number(s.precio).toFixed(2)})` +
+        (state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${state.notaTest}</span>` : "");
+      goToStep(2);
+    }
+  }
+
+  // 3. Sincronizar en segundo plano con Cloud Firestore por si creaste o editaste servicios en Admin
   try {
     const q = query(collection(db, "servicios"), where("activo", "==", true));
     const snap = await getDocs(q);
-    state.servicios = !snap.empty
-      ? snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      : [...DEFAULT_SERVICES];
-
-    state.servicios.sort((a, b) => Number(a.precio) - Number(b.precio));
-
-    selectServicio.innerHTML = `<option value="">-- Selecciona un servicio --</option>` +
-      state.servicios.map(s =>
-        `<option value="${s.id}">${s.nombre} (${s.duracionMin} min — $${Number(s.precio).toFixed(2)})</option>`
-      ).join("");
-
-    const params = new URLSearchParams(window.location.search);
-    const paramId = params.get("servicio");
-    const paramNota = params.get("nota");
-    const isDirect = params.get("direct") === "1";
-
-    if (paramNota) {
-      state.notaTest = paramNota;
-      preselectBanner.innerHTML = `✨ Diseño sugerido en tu test: <strong>${paramNota}</strong>`;
-      preselectBanner.style.display = "block";
-    }
-
-    if (paramId && state.servicios.some(s => s.id === paramId)) {
-      selectServicio.value = paramId;
-      handleServiceChange();
-
-      // Si viene desde catálogo o test, saltar directo al Paso 2 (Fecha y Hora)
-      if (isDirect && state.selectedService) {
-        const s = state.selectedService;
-        document.getElementById("summary-step2").innerHTML =
-          `Tratamiento elegido: <strong>${s.nombre}</strong> (${s.duracionMin} min • $${Number(s.precio).toFixed(2)})` +
-          (state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${state.notaTest}</span>` : "");
-        goToStep(2);
+    if (!snap.empty) {
+      state.servicios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      state.servicios.sort((a, b) => Number(a.precio) - Number(b.precio));
+      populateServiceSelect();
+      if (state.selectedService) {
+        selectServicio.value = state.selectedService.id;
+        handleServiceChange();
       }
     }
   } catch (err) {
-    console.error("Error cargando servicios:", err);
-    state.servicios = [...DEFAULT_SERVICES];
-    selectServicio.innerHTML = `<option value="">-- Selecciona un servicio --</option>` +
-      state.servicios.map(s =>
-        `<option value="${s.id}">${s.nombre} (${s.duracionMin} min — $${Number(s.precio).toFixed(2)})</option>`
-      ).join("");
+    console.warn("Usando catálogo base en agenda:", err);
   }
 }
 
