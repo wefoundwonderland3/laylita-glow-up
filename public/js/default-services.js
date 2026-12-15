@@ -1,4 +1,4 @@
-// Fuente única de verdad para el catálogo base de Laylita Glow Up
+// Fuente única de verdad para el catálogo base de Laylita Glow Up (duraciones <= 120 min, múltiplos de 15)
 export const DEFAULT_SERVICES = [
   {
     id: "perfilado-cejas",
@@ -43,6 +43,24 @@ export const DEFAULT_SERVICES = [
     descripcion: "Mayor densidad y definición personalizada (Cat-Eye, Doll-Eye o curvatura L) según tu tipo de ojo.",
     duracionMin: 90,
     precio: 30.00,
+    activo: true
+  },
+  {
+    id: "combo-natural",
+    nombre: "Combo Natural: Lifting de Pestañas + Diseño de Cejas",
+    categoria: "combos",
+    descripcion: "Renovación completa y fresca: curvatura natural con tinte en pestañas más diseño y perfilado de cejas.",
+    duracionMin: 105,
+    precio: 29.00,
+    activo: true
+  },
+  {
+    id: "combo-glow-up",
+    nombre: "Combo Glow Up: Extensiones + Laminado de Cejas",
+    categoria: "combos",
+    descripcion: "Transformación total de mirada con extensiones personalizadas y laminado de cejas con diseño.",
+    duracionMin: 120,
+    precio: 42.00,
     activo: true
   }
 ];

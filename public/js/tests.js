@@ -16,7 +16,7 @@ async function syncServices() {
       liveServices = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     }
   } catch (_) {
-    // Mantiene respaldo local si no hay red
+    // Mantiene respaldo local
   }
 }
 syncServices();
@@ -25,6 +25,7 @@ function findMatchingService(keyword, fallbackId) {
   return (
     liveServices.find(s => s.id === fallbackId) ||
     liveServices.find(s => s.nombre.toLowerCase().includes(keyword.toLowerCase())) ||
+    DEFAULT_SERVICES.find(s => s.id === fallbackId) ||
     liveServices[0]
   );
 }
@@ -65,6 +66,7 @@ function bindOptionSelection(panelEl, stateObj) {
 bindOptionSelection(panelTest1, answersTest1);
 bindOptionSelection(panelTest2, answersTest2);
 
+// Árbol de decisión Test 1: Orientación de Servicio (incluye Combos para Ambas zonas)
 function evaluateTest1({ zona, acabado, mantenimiento }) {
   if (zona === "cejas") {
     if (acabado === "natural" && mantenimiento === "baja") {
@@ -98,18 +100,20 @@ function evaluateTest1({ zona, acabado, mantenimiento }) {
     };
   }
 
+  // Zona: Ambas (Cejas + Pestañas)
   if (acabado === "natural" || mantenimiento === "baja") {
     return {
-      service: findMatchingService("lifting", "lifting-pestanas"),
-      razon: "La mejor base para resaltar tu mirada de forma fresca y sin mantenimiento complejo."
+      service: findMatchingService("combo natural", "combo-natural"),
+      razon: "La combinación perfecta para realzar tu mirada de forma fresca y natural sin retoques frecuentes."
     };
   }
   return {
-    service: findMatchingService("volumen", "extensiones-volumen"),
-    razon: "Transformación completa para enmarcar tus ojos con máxima definición y volumen."
+    service: findMatchingService("combo glow up", "combo-glow-up"),
+    razon: "Transformación integral para enmarcar tus ojos con máxima definición, volumen y cejas laminadas."
   };
 }
 
+// Árbol de decisión Test 2: Diseño de Pestañas Postizas
 function evaluateTest2({ formaOjo, efecto, volumen }) {
   let diseno = "Diseño Clásico Natural";
   let curvatura = "Curvatura C (largos 8 mm – 11 mm)";

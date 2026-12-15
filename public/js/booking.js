@@ -1,5 +1,5 @@
-import { DEFAULT_SERVICES } from "./default-services.js";
 import { db, BUSINESS_CONFIG } from "./firebase-config.js";
+import { DEFAULT_SERVICES } from "./default-services.js";
 import {
   collection,
   getDocs,
@@ -10,7 +10,6 @@ import {
   Timestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-// Estado del asistente de 4 pasos
 const state = {
   servicios: [],
   selectedService: null,
@@ -19,7 +18,6 @@ const state = {
   notaTest: ""
 };
 
-// Elementos DOM
 const errorBox = document.getElementById("global-error");
 const selectServicio = document.getElementById("select-servicio");
 const servicioPreview = document.getElementById("servicio-preview");
@@ -48,7 +46,6 @@ function goToStep(stepNumber) {
   }
 }
 
-// Utilidades de tiempo y formato determinista YYYY-MM-DD_HHMM
 function pad2(n) {
   return n < 10 ? `0${n}` : `${n}`;
 }
@@ -98,14 +95,36 @@ function populateServiceSelect() {
   }
 }
 
+function handleServiceChange() {
+  const id = selectServicio.value;
+  state.selectedService = state.servicios.find(s => s.id === id) || null;
+  state.selectedStartMin = null;
+
+  if (!state.selectedService) {
+    servicioPreview.style.display = "none";
+    return;
+  }
+
+  const s = state.selectedService;
+  const numBloques = Math.round(s.duracionMin / 15);
+  servicioPreview.innerHTML = `
+    <strong>${s.nombre}</strong><br/>
+    <span style="color: var(--text-muted);">${s.descripcion}</span><br/>
+    <span style="color: var(--accent-pink); font-weight: 700;">
+      Duración: ${s.duracionMin} min (${numBloques} bloques) • Tarifa: $${Number(s.precio).toFixed(2)} USD
+    </span>
+  `;
+  servicioPreview.style.display = "block";
+}
+
 async function initBooking() {
   inputFecha.min = getTodayLocalStr();
 
-  // 1. Cargar de inmediato los 5 servicios base en el desplegable para que nunca salga vacío
+  // 1. Llenar de inmediato el desplegable con el catálogo base
   state.servicios = [...DEFAULT_SERVICES].sort((a, b) => Number(a.precio) - Number(b.precio));
   populateServiceSelect();
 
-  // 2. Aplicar preselección si viene desde index.html (?servicio=ID) o tests.html
+  // 2. Resolver preselección desde URL (?servicio=ID o ?sugerencia=...&direct=1)
   const params = new URLSearchParams(window.location.search);
   const paramId = params.get("servicio");
   const paramSug = params.get("sugerencia");
@@ -144,7 +163,7 @@ async function initBooking() {
     }
   }
 
-  // 3. Sincronizar en segundo plano con Cloud Firestore por si creaste o editaste servicios en Admin
+  // 3. Sincronizar en segundo plano con Cloud Firestore
   try {
     const q = query(collection(db, "servicios"), where("activo", "==", true));
     const snap = await getDocs(q);
@@ -162,31 +181,8 @@ async function initBooking() {
   }
 }
 
-function handleServiceChange() {
-  const id = selectServicio.value;
-  state.selectedService = state.servicios.find(s => s.id === id) || null;
-  state.selectedStartMin = null;
-
-  if (!state.selectedService) {
-    servicioPreview.style.display = "none";
-    return;
-  }
-
-  const s = state.selectedService;
-  const numBloques = s.duracionMin / 15;
-  servicioPreview.innerHTML = `
-    <strong>${s.nombre}</strong><br/>
-    <span style="color: var(--text-muted);">${s.descripcion}</span><br/>
-    <span style="color: var(--accent-pink); font-weight: 700;">
-      Duración: ${s.duracionMin} min (${numBloques} bloques) • Tarifa: $${Number(s.precio).toFixed(2)} USD
-    </span>
-  `;
-  servicioPreview.style.display = "block";
-}
-
 selectServicio.addEventListener("change", handleServiceChange);
 
-// Navegación Paso 1 -> Paso 2
 document.getElementById("btn-to-step2").addEventListener("click", () => {
   if (!state.selectedService) {
     showError("Por favor elige un servicio antes de continuar.");
@@ -201,7 +197,6 @@ document.getElementById("btn-to-step2").addEventListener("click", () => {
   }
 });
 
-// Consultar disponibilidad anónima en 'bloques_ocupados' (RF-03)
 async function loadAvailableSlots(fechaStr) {
   state.selectedDate = fechaStr;
   state.selectedStartMin = null;
@@ -212,7 +207,6 @@ async function loadAvailableSlots(fechaStr) {
   slotsContainer.innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1;">Consultando horarios libres...</p>`;
 
   try {
-    // Leer únicamente la colección pública anónima 'bloques_ocupados' del día seleccionado
     const q = query(collection(db, "bloques_ocupados"), where("fecha", "==", fechaStr));
     const snap = await getDocs(q);
 
@@ -221,12 +215,10 @@ async function loadAvailableSlots(fechaStr) {
 
     snap.forEach(docSnap => {
       const data = docSnap.data();
-      // Un bloque está libre si no existe OR si es 'pendiente' con expiresAt <= ahora (RF-03 / RNF-10)
       if (data.estado === "confirmada" || data.estado === "bloqueo_admin") {
         occupiedIds.add(docSnap.id);
       } else if (data.estado === "pendiente" && data.expiresAt) {
-        const expMs = data.expiresAt.toMillis();
-        if (expMs > nowMs) {
+        if (data.expiresAt.toMillis() > nowMs) {
           occupiedIds.add(docSnap.id);
         }
       }
@@ -286,7 +278,6 @@ async function loadAvailableSlots(fechaStr) {
 
 inputFecha.addEventListener("change", e => loadAvailableSlots(e.target.value));
 
-// Navegación Paso 2 <-> Paso 3
 document.getElementById("btn-back-1").addEventListener("click", () => goToStep(1));
 
 document.getElementById("btn-to-step3").addEventListener("click", () => {
@@ -308,7 +299,6 @@ document.getElementById("btn-to-step3").addEventListener("click", () => {
 
 document.getElementById("btn-back-2").addEventListener("click", () => goToStep(2));
 
-// Envío de solicitud con Transacción Atómica (RF-04, RF-05, RNF-05, Reglas V1-V7)
 document.getElementById("booking-form").addEventListener("submit", async e => {
   e.preventDefault();
   clearError();
@@ -333,13 +323,11 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
     const inicioMin = state.selectedStartMin;
     const startDateObj = buildDateFromLocal(fechaStr, inicioMin);
 
-    // Verificar anticipación mínima de 4 horas antes de abrir transacción
     const now = new Date();
     if (startDateObj.getTime() < now.getTime() + BUSINESS_CONFIG.anticipacionMinHoras * 3600 * 1000) {
       throw new Error("LEAD_TIME");
     }
 
-    // Fórmula de vigencia: expiresAt = mín(creación + 12h, inicio - 2h)
     const exp12h = now.getTime() + 12 * 3600 * 1000;
     const expMinus2h = startDateObj.getTime() - 2 * 3600 * 1000;
     const expiresAtDate = new Date(Math.min(exp12h, expMinus2h));
@@ -355,7 +343,6 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
     const reservaRef = doc(db, "reservas", codigoCita);
     const blockRefs = blockIds.map(id => doc(db, "bloques_ocupados", id));
 
-    // Transacción atómica sobre las N referencias deterministas + documento de reserva
     await runTransaction(db, async transaction => {
       const blockSnaps = [];
       for (const ref of blockRefs) {
@@ -377,7 +364,6 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
         }
       }
 
-      // Escribir los N bloques deterministas (solo campos permitidos por V4)
       blockRefs.forEach((ref, idx) => {
         transaction.set(ref, {
           fecha: fechaStr,
@@ -389,7 +375,6 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
         });
       });
 
-      // Escribir la reserva privada (campos exactos validados por reservaValida en Firestore Rules)
       transaction.set(reservaRef, {
         codigo: codigoCita,
         servicioId: s.id,
@@ -409,7 +394,6 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
       });
     });
 
-    // Mostrar Paso 4: Comprobante + enlace prellenado a WhatsApp (RF-08)
     const horaInicioStr = minutesToReadable(inicioMin);
     const expStr = `${pad2(expiresAtDate.getHours())}:${pad2(expiresAtDate.getMinutes())} del ${pad2(expiresAtDate.getDate())}/${pad2(expiresAtDate.getMonth() + 1)}`;
 
@@ -445,7 +429,7 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
     } else if (err.message === "LEAD_TIME") {
       showError("La cita debe solicitarse con al menos 4 horas de anticipación.");
     } else {
-      showError("No se pudo registrar la cita. Verifica los datos e intenta nuevamente.");
+      showError("No se pudo registrar la cita. Verifica que hayas cargado los servicios base en el panel Admin e intenta nuevamente.");
     }
   } finally {
     submitBtn.disabled = false;
