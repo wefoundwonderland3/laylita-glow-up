@@ -14,10 +14,21 @@ if (waDirectBtn) {
 }
 
 function inferCategory(service) {
-  if (service.categoria) return service.categoria.toLowerCase();
+  if (service.categoria) {
+    const cat = service.categoria.toLowerCase();
+    if (cat === "combos") return "ambos";
+    return cat;
+  }
   const text = `${service.nombre} ${service.descripcion}`.toLowerCase();
+  if (text.includes("combo") || (text.includes("ceja") && text.includes("pestaña"))) return "ambos";
   if (text.includes("ceja") || text.includes("laminado") || text.includes("perfilado")) return "cejas";
   return "pestanas";
+}
+
+function getCategoryLabel(cat) {
+  if (cat === "cejas") return "Cejas";
+  if (cat === "ambos") return "Ambos • Combo";
+  return "Pestañas";
 }
 
 function renderServices(filter = "todos") {
@@ -32,7 +43,8 @@ function renderServices(filter = "todos") {
   }
 
   grid.innerHTML = filtered.map(service => {
-    const catLabel = inferCategory(service) === "cejas" ? "Cejas" : "Pestañas";
+    const cat = inferCategory(service);
+    const catLabel = getCategoryLabel(cat);
     return `
       <article class="card">
         <div>
@@ -55,11 +67,9 @@ function renderServices(filter = "todos") {
 }
 
 async function loadCatalog() {
-  // 1. Pintar de inmediato los 5 servicios base para que nunca se quede cargando
   allServices = [...DEFAULT_SERVICES].sort((a, b) => Number(a.precio) - Number(b.precio));
   renderServices("todos");
 
-  // 2. Sincronizar en segundo plano con Cloud Firestore si hay cambios en Admin
   try {
     const q = query(collection(db, "servicios"), where("activo", "==", true));
     const snapshot = await getDocs(q);

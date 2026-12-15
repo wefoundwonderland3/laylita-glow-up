@@ -34,6 +34,7 @@ function switchTab(tabName) {
   tabButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
   panelTest1.style.display = tabName === "test1" ? "block" : "none";
   panelTest2.style.display = tabName === "test2" ? "block" : "none";
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 tabButtons.forEach(btn => {
@@ -66,18 +67,20 @@ function bindOptionSelection(panelEl, stateObj) {
 bindOptionSelection(panelTest1, answersTest1);
 bindOptionSelection(panelTest2, answersTest2);
 
-// Árbol de decisión Test 1: Orientación de Servicio (incluye Combos para Ambas zonas)
+// Árbol de decisión Test 1: Orientación de Servicio
 function evaluateTest1({ zona, acabado, mantenimiento }) {
   if (zona === "cejas") {
     if (acabado === "natural" && mantenimiento === "baja") {
       return {
         service: findMatchingService("perfilado", "perfilado-cejas"),
-        razon: "Ideal para limpiar y armonizar la forma natural de tus cejas con mínimo mantenimiento diario."
+        razon: "Ideal para limpiar y armonizar la forma natural de tus cejas con mínimo mantenimiento diario.",
+        includesExtensions: false
       };
     }
     return {
       service: findMatchingService("laminado", "laminado-cejas"),
-      razon: "Alinea y fija el vello hacia arriba logrando cejas más pobladas, definidas y peinadas por semanas."
+      razon: "Alinea y fija el vello hacia arriba logrando cejas más pobladas, definidas y peinadas por semanas.",
+      includesExtensions: false
     };
   }
 
@@ -85,18 +88,21 @@ function evaluateTest1({ zona, acabado, mantenimiento }) {
     if (acabado === "natural" || mantenimiento === "baja") {
       return {
         service: findMatchingService("lifting", "lifting-pestanas"),
-        razon: "Eleva y curva tus pestañas naturales desde la raíz sin necesidad de extensiones ni retoques quincenales."
+        razon: "Eleva y curva tus pestañas naturales desde la raíz sin necesidad de extensiones ni retoques quincenales.",
+        includesExtensions: false
       };
     }
     if (acabado === "glamuroso" || mantenimiento === "alta") {
       return {
         service: findMatchingService("volumen", "extensiones-volumen"),
-        razon: "Aporta densidad, largo y un efecto de maquillaje listo desde que te despiertas."
+        razon: "Aporta densidad, largo y un efecto de maquillaje listo desde que te despiertas.",
+        includesExtensions: true
       };
     }
     return {
       service: findMatchingService("pelo a pelo", "extensiones-pelo-a-pelo"),
-      razon: "Extiende una por una tus pestañas naturales para lograr definición elegante y ligera."
+      razon: "Extiende una por una tus pestañas naturales para lograr definición elegante y ligera.",
+      includesExtensions: true
     };
   }
 
@@ -104,47 +110,54 @@ function evaluateTest1({ zona, acabado, mantenimiento }) {
   if (acabado === "natural" || mantenimiento === "baja") {
     return {
       service: findMatchingService("combo natural", "combo-natural"),
-      razon: "La combinación perfecta para realzar tu mirada de forma fresca y natural sin retoques frecuentes."
+      razon: "La combinación perfecta para realzar tu mirada de forma fresca y natural sin retoques frecuentes.",
+      includesExtensions: false
     };
   }
   return {
     service: findMatchingService("combo glow up", "combo-glow-up"),
-    razon: "Transformación integral para enmarcar tus ojos con máxima definición, volumen y cejas laminadas."
+    razon: "Transformación integral para enmarcar tus ojos con máxima definición, volumen y cejas laminadas.",
+    includesExtensions: true
   };
 }
 
-// Árbol de decisión Test 2: Diseño de Pestañas Postizas
+// Árbol de decisión Test 2: Diseño de Pestañas Postizas (enlazado a los servicios específicos del catálogo)
 function evaluateTest2({ formaOjo, efecto, volumen }) {
   let diseno = "Diseño Clásico Natural";
   let curvatura = "Curvatura C (largos 8 mm – 11 mm)";
   let explicacion = "Mantiene una transición armónica que acompaña el crecimiento natural de tus pestañas.";
+  let service = volumen === "sutil"
+    ? findMatchingService("pelo a pelo", "extensiones-pelo-a-pelo")
+    : findMatchingService("volumen", "extensiones-volumen");
 
   if (formaOjo === "encapotado") {
     diseno = efecto === "alargado" ? "Diseño Cat-Eye Suave en Curvatura L" : "Diseño Open-Eye en Curvatura L / M";
     curvatura = "Curvatura L o M (largos moderados 8 mm – 11 mm)";
     explicacion = "La base plana y elevación angular de la curvatura L evita que las puntas rocen con el pliegue del párpado, abriendo la mirada sin pesar.";
+    service = findMatchingService("curvatura l", "extensiones-curvatura-l");
   } else if (formaOjo === "redondo" && efecto === "alargado") {
     diseno = "Diseño Cat-Eye Estilizado";
     curvatura = "Curvatura C (largos progresivos 8 mm – 12 mm)";
     explicacion = "Al concentrar el mayor largo hacia la comisura externa, estiliza visualmente el ojo redondo creando un efecto rasgado muy favorecedor.";
+    service = findMatchingService("cat-eye", "extensiones-cat-eye");
   } else if (formaOjo === "almendrado" && efecto === "abierto") {
     diseno = "Diseño Doll-Eye (Efecto Muñeca)";
     curvatura = "Curvatura CC (mayor largo central 10 mm – 12 mm)";
     explicacion = "Tus ojos almendrados permiten jugar con el largo en el centro del iris para dar amplitud, luminosidad y dulzura.";
+    service = findMatchingService("doll-eye", "extensiones-doll-eye");
   } else if (formaOjo === "rasgado") {
     diseno = efecto === "abierto" ? "Diseño Doll-Eye Equilibrado" : "Diseño Ardilla (Squirrel)";
     curvatura = "Curvatura CC (pico de largo bajo el arco de la ceja)";
     explicacion = "Eleva el punto más alto justo debajo del arco ciliar para levantar visualmente el extremo del ojo sin alargarlo en exceso.";
+    service = efecto === "abierto"
+      ? findMatchingService("doll-eye", "extensiones-doll-eye")
+      : findMatchingService("volumen", "extensiones-volumen");
   } else if (efecto === "alargado") {
     diseno = "Diseño Cat-Eye Progresivo";
     curvatura = "Curvatura C / CC (8 mm – 12 mm)";
     explicacion = "Aporta un acabado estilo eyeliner sutil que alarga la mirada con elegancia.";
+    service = findMatchingService("cat-eye", "extensiones-cat-eye");
   }
-
-  const service =
-    volumen === "sutil"
-      ? findMatchingService("pelo a pelo", "extensiones-pelo-a-pelo")
-      : findMatchingService("volumen", "extensiones-volumen");
 
   return { diseno, curvatura, explicacion, service };
 }
@@ -155,8 +168,22 @@ document.getElementById("btn-eval-test1").addEventListener("click", () => {
     return;
   }
 
-  const { service, razon } = evaluateTest1(answersTest1);
+  const { service, razon, includesExtensions } = evaluateTest1(answersTest1);
   const box = document.getElementById("result-test1");
+
+  const nextStepBridgeHtml = includesExtensions
+    ? `
+      <div style="background: var(--bg-blush); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
+        <p style="font-size: 0.9rem; margin-bottom: 10px;">
+          ✨ <strong>Siguiente paso recomendado:</strong> Como tu resultado incluye <strong>extensiones de pestañas</strong>, realiza el <strong>Test 2</strong> para saber si te favorece más un diseño <em>Cat-Eye</em>, <em>Doll-Eye</em> o <em>Curvatura L</em>.
+        </p>
+        <button type="button" id="btn-jump-test2" class="btn btn-primary btn-sm">
+          Hacer Test 2: Diseño de pestañas →
+        </button>
+      </div>
+    `
+    : "";
+
   box.innerHTML = `
     <span class="card-tag">Servicio Recomendado</span>
     <h2 style="font-size: 1.9rem; margin: 6px 0 8px;">${service.nombre}</h2>
@@ -167,11 +194,19 @@ document.getElementById("btn-eval-test1").addEventListener("click", () => {
     <div class="disclaimer-note">
       <strong>Nota importante:</strong> Esta sugerencia es orientativa y no sustituye una evaluación profesional. Antes de iniciar el procedimiento realizamos una revisión presencial de la salud de tu vello o pestaña natural y prueba de sensibilidad.
     </div>
-    <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&direct=1" class="btn btn-primary">
+    ${nextStepBridgeHtml}
+    <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&direct=1" class="btn ${includesExtensions ? "btn-soft" : "btn-primary"}">
       Elegir fecha y hora para este servicio
     </a>
   `;
   box.classList.add("visible");
+
+  if (includesExtensions) {
+    document.getElementById("btn-jump-test2")?.addEventListener("click", () => {
+      switchTab("test2");
+    });
+  }
+
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 

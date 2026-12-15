@@ -37,10 +37,37 @@ export const DEFAULT_SERVICES = [
     activo: true
   },
   {
+    id: "extensiones-cat-eye",
+    nombre: "Extensiones de Pestañas Diseño Cat-Eye",
+    categoria: "pestanas",
+    descripcion: "Largos progresivos hacia la comisura externa en curvatura C/CC para estilizar y alargar la mirada.",
+    duracionMin: 90,
+    precio: 28.00,
+    activo: true
+  },
+  {
+    id: "extensiones-doll-eye",
+    nombre: "Extensiones de Pestañas Diseño Doll-Eye",
+    categoria: "pestanas",
+    descripcion: "Mayor longitud central en curvatura CC para abrir, iluminar y dar dulzura a ojos almendrados o rasgados.",
+    duracionMin: 90,
+    precio: 28.00,
+    activo: true
+  },
+  {
+    id: "extensiones-curvatura-l",
+    nombre: "Extensiones Curvatura L / Párpado Encapotado",
+    categoria: "pestanas",
+    descripcion: "Diseño especializado en curvatura L/M de base plana que eleva la mirada sin rozar el pliegue del párpado.",
+    duracionMin: 90,
+    precio: 30.00,
+    activo: true
+  },
+  {
     id: "extensiones-volumen",
     nombre: "Extensiones de Pestañas Volumen / Híbrido",
     categoria: "pestanas",
-    descripcion: "Mayor densidad y definición personalizada (Cat-Eye, Doll-Eye o curvatura L) según tu tipo de ojo.",
+    descripcion: "Mayor densidad y frondosidad personalizada según tu tipo de ojo.",
     duracionMin: 90,
     precio: 30.00,
     activo: true
@@ -48,7 +75,7 @@ export const DEFAULT_SERVICES = [
   {
     id: "combo-natural",
     nombre: "Combo Natural: Lifting de Pestañas + Diseño de Cejas",
-    categoria: "combos",
+    categoria: "ambos",
     descripcion: "Renovación completa y fresca: curvatura natural con tinte en pestañas más diseño y perfilado de cejas.",
     duracionMin: 105,
     precio: 29.00,
@@ -57,7 +84,7 @@ export const DEFAULT_SERVICES = [
   {
     id: "combo-glow-up",
     nombre: "Combo Glow Up: Extensiones + Laminado de Cejas",
-    categoria: "combos",
+    categoria: "ambos",
     descripcion: "Transformación total de mirada con extensiones personalizadas y laminado de cejas con diseño.",
     duracionMin: 120,
     precio: 42.00,
