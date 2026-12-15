@@ -121,7 +121,7 @@ function evaluateTest1({ zona, acabado, mantenimiento }) {
   };
 }
 
-// Árbol de decisión Test 2: Diseño de Pestañas Postizas (enlazado a los servicios específicos del catálogo)
+// Árbol de decisión Test 2: Diseño de Pestañas Postizas
 function evaluateTest2({ formaOjo, efecto, volumen }) {
   let diseno = "Diseño Clásico Natural";
   let curvatura = "Curvatura C (largos 8 mm – 11 mm)";
@@ -171,18 +171,28 @@ document.getElementById("btn-eval-test1").addEventListener("click", () => {
   const { service, razon, includesExtensions } = evaluateTest1(answersTest1);
   const box = document.getElementById("result-test1");
 
-  const nextStepBridgeHtml = includesExtensions
+  // Cuando el resultado incluye extensiones, el flujo principal lleva directo al Test 2
+  const actionsHtml = includesExtensions
     ? `
-      <div style="background: var(--bg-blush); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
-        <p style="font-size: 0.9rem; margin-bottom: 10px;">
-          ✨ <strong>Siguiente paso recomendado:</strong> Como tu resultado incluye <strong>extensiones de pestañas</strong>, realiza el <strong>Test 2</strong> para saber si te favorece más un diseño <em>Cat-Eye</em>, <em>Doll-Eye</em> o <em>Curvatura L</em>.
+      <div style="background: var(--bg-blush); border: 1px solid var(--border-soft); border-radius: 16px; padding: 16px; margin-bottom: 14px;">
+        <p style="font-size: 0.92rem; margin-bottom: 12px;">
+          ✨ <strong>Paso siguiente:</strong> Como tu recomendación incluye <strong>extensiones de pestañas</strong>, completa el <strong>Test 2</strong> para elegir el diseño ideal (<em>Cat-Eye</em>, <em>Doll-Eye</em> o <em>Curvatura L</em>) según la forma de tus ojos.
         </p>
-        <button type="button" id="btn-jump-test2" class="btn btn-primary btn-sm">
-          Hacer Test 2: Diseño de pestañas →
+        <button type="button" id="btn-jump-test2" class="btn btn-primary" style="width: 100%;">
+          Ir al Test 2: Descubrir mi diseño de pestañas →
         </button>
       </div>
+      <div style="text-align: center;">
+        <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&direct=1" style="font-size: 0.86rem; color: var(--text-muted); text-decoration: underline;">
+          O saltar este paso y agendar directamente
+        </a>
+      </div>
     `
-    : "";
+    : `
+      <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&direct=1" class="btn btn-primary" style="width: 100%;">
+        Elegir fecha y hora para este servicio
+      </a>
+    `;
 
   box.innerHTML = `
     <span class="card-tag">Servicio Recomendado</span>
@@ -194,10 +204,7 @@ document.getElementById("btn-eval-test1").addEventListener("click", () => {
     <div class="disclaimer-note">
       <strong>Nota importante:</strong> Esta sugerencia es orientativa y no sustituye una evaluación profesional. Antes de iniciar el procedimiento realizamos una revisión presencial de la salud de tu vello o pestaña natural y prueba de sensibilidad.
     </div>
-    ${nextStepBridgeHtml}
-    <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&direct=1" class="btn ${includesExtensions ? "btn-soft" : "btn-primary"}">
-      Elegir fecha y hora para este servicio
-    </a>
+    ${actionsHtml}
   `;
   box.classList.add("visible");
 
@@ -229,7 +236,7 @@ document.getElementById("btn-eval-test2").addEventListener("click", () => {
     <div class="disclaimer-note">
       <strong>Validación presencial:</strong> El largo y peso final de las fibras se ajustan en camilla tras evaluar el grosor y resistencia real de tus pestañas naturales.
     </div>
-    <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&nota=${notaDiseno}&direct=1" class="btn btn-primary">
+    <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&nota=${notaDiseno}&direct=1" class="btn btn-primary" style="width: 100%;">
       Elegir fecha y hora con este diseño
     </a>
   `;

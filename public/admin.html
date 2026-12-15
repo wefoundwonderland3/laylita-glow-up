@@ -135,14 +135,13 @@
         <span>Ejecutando verificación de solicitudes y bloques expirados...</span>
       </div>
 
-      <!-- Navegación interna de 3 pestañas -->
       <div class="admin-tabs">
         <button class="admin-tab active" data-panel="reservas">1. Solicitudes de Citas</button>
         <button class="admin-tab" data-panel="bloqueos">2. Bloqueos de Horario</button>
         <button class="admin-tab" data-panel="servicios">3. Catálogo de Servicios</button>
       </div>
 
-      <!-- PESTAÑA 1: Gestión de Citas (RF-10) -->
+      <!-- PESTAÑA 1: Gestión de Citas -->
       <section id="tab-reservas" class="panel-box">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
           <h2 style="font-size: 1.6rem;">Solicitudes registradas</h2>
@@ -156,7 +155,7 @@
         <div id="reservas-list">Cargando solicitudes...</div>
       </section>
 
-      <!-- PESTAÑA 2: Bloqueos Manuales de Horarios/Días (RF-11) -->
+      <!-- PESTAÑA 2: Bloqueos Manuales -->
       <section id="tab-bloqueos" class="panel-box" style="display: none;">
         <h2 style="font-size: 1.6rem; margin-bottom: 6px;">Bloquear horarios no laborables</h2>
         <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">
@@ -190,15 +189,19 @@
         <div id="bloqueos-list">Cargando bloqueos...</div>
       </section>
 
-      <!-- PESTAÑA 3: CRUD Catálogo de Servicios (RF-12) -->
+      <!-- PESTAÑA 3: CRUD Catálogo de Servicios -->
       <section id="tab-servicios" class="panel-box" style="display: none;">
-        <h2 style="font-size: 1.6rem; margin-bottom: 6px;">Gestionar catálogo de servicios</h2>
-        <button type="button" id="btn-seed-services" class="btn btn-soft btn-sm" style="margin-bottom: 16px;">
-  ✨ Cargar los 5 servicios base en Firestore
-</button>
-        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">
-          La duración debe ser múltiplo de 15 minutos (máximo 120 min) para sincronizar con los bloques horarios.
-        </p>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <h2 style="font-size: 1.6rem;">Gestionar catálogo de servicios</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">
+              La duración debe ser múltiplo de 15 minutos (máximo 120 min) para sincronizar con los bloques horarios.
+            </p>
+          </div>
+          <button type="button" id="btn-seed-services" class="btn btn-primary btn-sm">
+            ✨ Sincronizar los 10 servicios base en Firestore
+          </button>
+        </div>
 
         <form id="form-servicio">
           <input type="hidden" id="serv-id" />
@@ -212,6 +215,7 @@
               <select id="serv-categoria" class="form-control">
                 <option value="pestanas">Pestañas</option>
                 <option value="cejas">Cejas</option>
+                <option value="ambos">Ambos (Combo)</option>
               </select>
             </div>
             <div>

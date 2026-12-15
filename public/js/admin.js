@@ -1,11 +1,12 @@
-import { DEFAULT_SERVICES } from "./default-services.js";
 import { db, auth } from "./firebase-config.js";
+import { DEFAULT_SERVICES } from "./default-services.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   collection,
   doc,
   getDocs,
   addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   query,
@@ -18,7 +19,6 @@ import {
 const adminContent = document.getElementById("admin-content");
 const cleanupStatus = document.getElementById("cleanup-status");
 
-// Protección de ruta por Firebase Authentication (RF-09)
 onAuthStateChanged(auth, async user => {
   if (!user) {
     window.location.href = "login.html";
@@ -36,7 +36,6 @@ document.getElementById("btn-logout").addEventListener("click", async () => {
   window.location.href = "login.html";
 });
 
-// Cambio de pestañas
 document.querySelectorAll(".admin-tab").forEach(tab => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".admin-tab").forEach(t => t.classList.remove("active"));
@@ -49,7 +48,7 @@ document.querySelectorAll(".admin-tab").forEach(tab => {
 });
 
 // ==========================================
-// 1. DEPURACIÓN DE SOLICITUDES Y BLOQUES VENCIDOS (RF-10 / Caso 4D)
+// 1. DEPURACIÓN DE SOLICITUDES Y BLOQUES VENCIDOS
 // ==========================================
 async function runCleanupProcedure() {
   cleanupStatus.innerHTML = `<span>Depurando bloques y reservas expiradas...</span>`;
@@ -59,7 +58,6 @@ async function runCleanupProcedure() {
   try {
     const nowTs = Timestamp.now();
 
-    // Buscar bloques 'pendiente' con expiresAt <= ahora (confirmados no tienen expiresAt)
     const qBlocks = query(
       collection(db, "bloques_ocupados"),
       where("estado", "==", "pendiente"),
@@ -73,7 +71,6 @@ async function runCleanupProcedure() {
         const fresh = await tx.get(bRef);
         if (!fresh.exists()) return;
         const d = fresh.data();
-        // Verificar nuevamente que no haya sido renovado por otra clienta
         if (d.estado === "pendiente" && d.expiresAt && d.expiresAt.toMillis() <= Date.now()) {
           tx.delete(bRef);
           deletedBlocks++;
@@ -81,7 +78,6 @@ async function runCleanupProcedure() {
       });
     }
 
-    // Marcar reservas 'pendiente' vencidas como 'expirada'
     const qRes = query(
       collection(db, "reservas"),
       where("estado", "==", "pendiente"),
@@ -101,7 +97,7 @@ async function runCleanupProcedure() {
     `;
   } catch (err) {
     console.error("Error en depuración:", err);
-    cleanupStatus.innerHTML = `<span style="color: #B91C1C;">⚠️ No se pudo completar la depuración (verifica índice o permisos).</span>`;
+    cleanupStatus.innerHTML = `<span style="color: #B91C1C;">⚠️ No se pudo completar la depuración (verifica tu UID en firestore.rules).</span>`;
   }
 }
 
@@ -111,7 +107,7 @@ document.getElementById("btn-run-cleanup").addEventListener("click", async () =>
 });
 
 // ==========================================
-// 2. GESTIÓN DE SOLICITUDES DE CITAS (RF-10 / Caso 4A)
+// 2. GESTIÓN DE SOLICITUDES DE CITAS
 // ==========================================
 let allReservas = [];
 
@@ -185,7 +181,6 @@ function renderReservas() {
 
 document.getElementById("filter-estado-cita").addEventListener("change", renderReservas);
 
-// Confirmar cita en transacción consolidando bloques (elimina expiresAt)
 window.confirmarCita = async codigo => {
   try {
     const resRef = doc(db, "reservas", codigo);
@@ -211,7 +206,6 @@ window.confirmarCita = async codigo => {
         }
       }
 
-      // Consolidar bloques (estado 'confirmada' y sin campo expiresAt)
       blockRefs.forEach(bRef => {
         tx.update(bRef, {
           estado: "confirmada",
@@ -229,7 +223,6 @@ window.confirmarCita = async codigo => {
   }
 };
 
-// Cancelar cita y liberar sus bloques
 window.cancelarCita = async codigo => {
   if (!confirm(`¿Seguro que deseas cancelar la cita ${codigo} y liberar su horario?`)) return;
   try {
@@ -257,7 +250,7 @@ window.cancelarCita = async codigo => {
 };
 
 // ==========================================
-// 3. BLOQUEOS MANUALES DE AGENDA (RF-11)
+// 3. BLOQUEOS MANUALES DE AGENDA
 // ==========================================
 function timeStrToMin(hhmmStr) {
   const [h, m] = hhmmStr.split(":").map(Number);
@@ -366,7 +359,7 @@ window.eliminarBloqueo = async bloqueoId => {
 };
 
 // ==========================================
-// 4. CRUD CATÁLOGO DE SERVICIOS (RF-12)
+// 4. CRUD CATÁLOGO DE SERVICIOS
 // ==========================================
 const formServ = document.getElementById("form-servicio");
 const btnCancelEdit = document.getElementById("btn-cancel-edit");
@@ -385,7 +378,7 @@ formServ.addEventListener("submit", async e => {
 
   try {
     if (id) {
-      await updateDoc(doc(db, "servicios", id), payload);
+      await setDoc(doc(db, "servicios", id), payload, { merge: true });
     } else {
       await addDoc(collection(db, "servicios"), payload);
     }
@@ -393,7 +386,7 @@ formServ.addEventListener("submit", async e => {
     await loadAdminServicios();
   } catch (err) {
     console.error(err);
-    alert("Error al guardar el servicio.");
+    alert("Error al guardar el servicio. Verifica que tu UID esté configurado en firestore.rules.");
   }
 });
 
@@ -408,35 +401,47 @@ btnCancelEdit.addEventListener("click", resetServiceForm);
 
 async function loadAdminServicios() {
   const listEl = document.getElementById("admin-servicios-list");
-  const snap = await getDocs(collection(db, "servicios"));
+  let cloudServices = [];
 
-  if (snap.empty) {
-    listEl.innerHTML = `<div class="state-box">Aún no has agregado servicios al catálogo. ¡Crea el primero arriba!</div>`;
-    return;
+  try {
+    const snap = await getDocs(collection(db, "servicios"));
+    cloudServices = snap.docs.map(d => ({ id: d.id, ...d.data(), inCloud: true }));
+  } catch (err) {
+    console.warn("No se pudo leer servicios desde Firestore:", err);
   }
 
-  listEl.innerHTML = snap.docs.map(d => {
-    const s = d.data();
-    return `
+  // Si Firestore está vacío, mostrar los 10 servicios base indicando que falta sincronizarlos
+  const servicesToDisplay = cloudServices.length > 0
+    ? cloudServices
+    : DEFAULT_SERVICES.map(s => ({ ...s, inCloud: false }));
+
+  listEl.innerHTML = (cloudServices.length === 0
+    ? `<div class="status-banner" style="margin-bottom: 16px;">
+         <span>⚠️ Estos 10 servicios se muestran desde el catálogo base local. Pulsa <strong>"✨ Sincronizar los 10 servicios base en Firestore"</strong> arriba para guardarlos en la nube y habilitar las reservas.</span>
+       </div>`
+    : "") +
+    servicesToDisplay.map(s => `
       <div class="reserva-item">
         <div>
           <span class="badge-estado ${s.activo ? "badge-confirmada" : "badge-expirada"}">
             ${s.activo ? "Activo" : "Oculto"}
           </span>
+          ${!s.inCloud ? `<span class="badge-estado badge-pendiente" style="margin-left: 6px;">Pendiente sincronizar</span>` : ""}
           <strong style="margin-left: 8px;">${s.nombre}</strong>
           <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
             ${s.descripcion} • <strong>${s.duracionMin} min</strong> • <strong>$${Number(s.precio).toFixed(2)}</strong>
           </p>
         </div>
         <div class="admin-actions">
-          <button class="btn btn-soft btn-sm" onclick='window.editarServicio(${JSON.stringify({ id: d.id, ...s })})'>Editar</button>
-          <button class="btn btn-soft btn-sm" onclick="window.toggleServicio('${d.id}', ${!s.activo})">
-            ${s.activo ? "Desactivar" : "Activar"}
-          </button>
+          <button class="btn btn-soft btn-sm" onclick='window.editarServicio(${JSON.stringify({ id: s.id, nombre: s.nombre, categoria: s.categoria || "pestanas", duracionMin: s.duracionMin, precio: s.precio, descripcion: s.descripcion })})'>Editar</button>
+          ${s.inCloud ? `
+            <button class="btn btn-soft btn-sm" onclick="window.toggleServicio('${s.id}', ${!s.activo})">
+              ${s.activo ? "Desactivar" : "Activar"}
+            </button>
+          ` : ""}
         </div>
       </div>
-    `;
-  }).join("");
+    `).join("");
 }
 
 window.editarServicio = s => {
@@ -457,15 +462,21 @@ window.toggleServicio = async (id, nuevoEstado) => {
 };
 
 document.getElementById("btn-seed-services")?.addEventListener("click", async () => {
+  const btn = document.getElementById("btn-seed-services");
+  btn.disabled = true;
+  btn.textContent = "Sincronizando con Firestore...";
   try {
     for (const srv of DEFAULT_SERVICES) {
       const { id, ...data } = srv;
       await setDoc(doc(db, "servicios", id), data, { merge: true });
     }
     await loadAdminServicios();
-    alert("¡Listo! Los 5 servicios base ya están guardados en Firestore y sincronizados con las reglas de reserva.");
+    alert("¡Listo! Los 10 servicios ya están guardados en Firestore.");
   } catch (err) {
     console.error(err);
-    alert("Error al inicializar servicios. Verifica que tu UID esté en firestore.rules.");
+    alert("Error al sincronizar. Verifica que tu UID esté pegado en firestore.rules y publicado en Firebase Console.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ Sincronizar los 10 servicios base en Firestore";
   }
 });
