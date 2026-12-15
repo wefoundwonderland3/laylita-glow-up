@@ -5,19 +5,19 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-aut
 
 // REEMPLAZA ESTOS VALORES CON LOS DE TU PROYECTO EN FIREBASE CONSOLE
 const firebaseConfig = {
-  apiKey: "TU_API_KEY",
-  authDomain: "TU_PROYECTO.firebaseapp.com",
-  projectId: "TU_PROYECTO",
-  storageBucket: "TU_PROYECTO.appspot.com",
-  messagingSenderId: "TU_SENDER_ID",
-  appId: "TU_APP_ID"
+  apiKey: "AIzaSyD_xkqsyhQNNzafYUkqu5S6_FEXat05ZGU",
+  authDomain: "laylita-glow-up.firebaseapp.com",
+  projectId: "laylita-glow-up",
+  storageBucket: "laylita-glow-up.firebasestorage.app",
+  messagingSenderId: "1028323234363",
+  appId: "1:1028323234363:web:a616764685ee6d57b1821e"
 };
 
 // Configuración global del emprendimiento (Guayaquil, Ecuador)
 export const BUSINESS_CONFIG = {
   nombre: "Laylita Glow Up",
-  whatsappNumber: "593999999999", // Reemplaza con el número real de Ecuador sin '+'
-  instagramHandle: "@laylitaglowup",
+  whatsappNumber: "593995860733",
+  instagramHandle: "@laylita.glowup",
   horaAperturaMin: 9 * 60,  // 09:00 AM (540 min)
   horaCierreMin: 19 * 60,   // 07:00 PM (1140 min)
   anticipacionMinHoras: 4
