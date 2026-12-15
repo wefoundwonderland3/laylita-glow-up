@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tests de Orientación Estética | Laylita Glow Up</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .test-wrapper {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .tabs-switch {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 12px 22px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text-dark);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent-pink);
+      color: #FFFFFF;
+      border-color: var(--accent-pink);
+      box-shadow: 0 6px 18px rgba(219, 39, 119, 0.22);
+    }
+    .question-block {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-soft);
+    }
+    .question-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      color: var(--text-dark);
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .option-card {
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-cream);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      color: var(--text-dark);
+    }
+    .option-card:hover {
+      border-color: var(--accent-pink-soft);
+      background: var(--bg-blush);
+    }
+    .option-card.selected {
+      border-color: var(--accent-pink);
+      background: var(--bg-blush);
+      box-shadow: 0 0 0 2px rgba(219, 39, 119, 0.18);
+    }
+    .option-card strong {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 3px;
+    }
+    .option-card span {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .result-box {
+      background: #FFFFFF;
+      border: 2px solid var(--accent-pink);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-top: 24px;
+      box-shadow: var(--shadow-soft);
+      display: none;
+    }
+    .result-box.visible {
+      display: block;
+      animation: fadeUp 0.25s ease;
+    }
+    .disclaimer-note {
+      background: var(--bg-cream);
+      border-left: 4px solid var(--accent-pink);
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin: 16px 0 20px;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand-logo">
+        <span class="brand-title">Laylita Glow Up</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html#servicios">Servicios</a>
+        <a href="tests.html" class="active">Tests Glow</a>
+        <a href="index.html#about">Sobre mí</a>
+        <a href="agendar.html" class="btn btn-primary btn-sm">Agendar cita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container test-wrapper">
+      <div class="section-header">
+        <span class="hero-badge">Asesoría Estética Interactiva</span>
+        <h1>Encuentra tu estilo ideal</h1>
+        <p>Responde 3 preguntas rápidas y te recomendamos el tratamiento o diseño que mejor armoniza contigo.</p>
+      </div>
+
+      <!-- Selector de Test 1 / Test 2 -->
+      <div class="tabs-switch">
+        <button class="tab-btn active" data-tab="test1">Test 1: ¿Qué servicio elegir?</button>
+        <button class="tab-btn" data-tab="test2">Test 2: Diseño de pestañas</button>
+      </div>
+
+      <!-- TEST 1: Orientación de Servicio (RF-06) -->
+      <section id="panel-test1">
+        <div class="question-block">
+          <p class="question-title">1. ¿Qué zona quieres resaltar hoy?</p>
+          <div class="options-grid" data-q="zona">
+            <button type="button" class="option-card" data-val="cejas">
+              <strong>Cejas</strong>
+              <span>Dar forma, volumen o definición al marco del rostro.</span>
+            </button>
+            <button type="button" class="option-card" data-val="pestanas">
+              <strong>Pestañas</strong>
+              <span>Curvatura, largo o densidad en la mirada.</span>
+            </button>
+            <button type="button" class="option-card" data-val="ambas">
+              <strong>Ambas zonas</strong>
+              <span>Un combo completo para renovar toda la mirada.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <p class="question-title">2. ¿Qué acabado te gusta más?</p>
+          <div class="options-grid" data-q="acabado">
+            <button type="button" class="option-card" data-val="natural">
+              <strong>Natural y limpio</strong>
+              <span>Efecto "desperté así", sutil y fresco.</span>
+            </button>
+            <button type="button" class="option-card" data-val="definido">
+              <strong>Definido y peinado</strong>
+              <span>Estructura marcada pero elegante.</span>
+            </button>
+            <button type="button" class="option-card" data-val="glamuroso">
+              <strong>Glamuroso y con volumen</strong>
+              <span>Mirada protagonista sin necesidad de rímel.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <p class="question-title">3. ¿Cuánta disponibilidad tienes para mantenimiento?</p>
+          <div class="options-grid" data-q="mantenimiento">
+            <button type="button" class="option-card" data-val="baja">
+              <strong>Baja (retoques cada 5–6 semanas)</strong>
+              <span>Prefiero algo práctico sin retoques frecuentes.</span>
+            </button>
+            <button type="button" class="option-card" data-val="media">
+              <strong>Media (cada 3–4 semanas)</strong>
+              <span>Puedo mantener una rutina sencilla en casa.</span>
+            </button>
+            <button type="button" class="option-card" data-val="alta">
+              <strong>Alta (retoques cada 2–3 semanas)</strong>
+              <span>Me encanta mantener mis extensiones siempre llenas.</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-eval-test1" class="btn btn-primary" style="width: 100%;">Ver mi servicio recomendado</button>
+
+        <div id="result-test1" class="result-box"></div>
+      </section>
+
+      <!-- TEST 2: Diseño de Pestañas Postizas (RF-07) -->
+      <section id="panel-test2" style="display: none;">
+        <div class="question-block">
+          <p class="question-title">1. ¿Cómo describirías la forma de tus ojos?</p>
+          <div class="options-grid" data-q="formaOjo">
+            <button type="button" class="option-card" data-val="almendrado">
+              <strong>Almendrados</strong>
+              <span>Proporcionados y ligeramente afilados en los extremos.</span>
+            </button>
+            <button type="button" class="option-card" data-val="redondo">
+              <strong>Redondos</strong>
+              <span>Se nota amplitud en el centro del iris.</span>
+            </button>
+            <button type="button" class="option-card" data-val="rasgado">
+              <strong>Rasgados / Alargados</strong>
+              <span>Mayor longitud horizontal y comisuras marcadas.</span>
+            </button>
+            <button type="button" class="option-card" data-val="encapotado">
+              <strong>Párpado encapotado</strong>
+              <span>El pliegue superior cubre parte del párpado móvil.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <p class="question-title">2. ¿Qué efecto visual buscas lograr?</p>
+          <div class="options-grid" data-q="efecto">
+            <button type="button" class="option-card" data-val="abierto">
+              <strong>Ojo más abierto y dulce</strong>
+              <span>Mayor largo en el centro para iluminar la mirada.</span>
+            </button>
+            <button type="button" class="option-card" data-val="alargado">
+              <strong>Alargado / Cat-Eye</strong>
+              <span>Largo progresivo hacia el extremo externo tipo delineado.</span>
+            </button>
+            <button type="button" class="option-card" data-val="clasico">
+              <strong>Clásico equilibrado</strong>
+              <span>Sigue la línea natural de tus pestañas con armonía.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <p class="question-title">3. ¿Qué nivel de volumen prefieres?</p>
+          <div class="options-grid" data-q="volumen">
+            <button type="button" class="option-card" data-val="sutil">
+              <strong>Sutil (Pelo a pelo clásico)</strong>
+              <span>Una extensión por pestaña natural, súper ligero.</span>
+            </button>
+            <button type="button" class="option-card" data-val="medio">
+              <strong>Medio (Efecto Híbrido / Rímel)</strong>
+              <span>Textura suave con un poco más de densidad.</span>
+            </button>
+            <button type="button" class="option-card" data-val="intenso">
+              <strong>Intenso (Volumen Tecnológico / Soft)</strong>
+              <span>Mayor frondosidad y definición marcada.</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-eval-test2" class="btn btn-primary" style="width: 100%;">Descubrir mi diseño ideal</button>
+
+        <div id="result-test2" class="result-box"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="index.html">Inicio</a>
+        <a href="tests.html">Tests</a>
+        <a href="agendar.html">Agendar</a>
+      </div>
+      <p>© 2026 Laylita Glow Up • Guayaquil, Ecuador.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/tests.js"></script>
+</body>
+</html>
