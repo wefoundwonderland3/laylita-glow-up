@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Administrativo | Laylita Glow Up</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .admin-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .admin-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .admin-tab {
+      padding: 10px 20px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.85);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .admin-tab.active {
+      background: var(--accent-pink);
+      color: #FFFFFF;
+      border-color: var(--accent-pink);
+    }
+    .panel-box {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 24px;
+    }
+    .status-banner {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .reserva-item {
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 14px;
+      background: #FFFFFF;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .badge-estado {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-pendiente { background: #FEF3C7; color: #92400E; }
+    .badge-confirmada { background: #DCFCE7; color: #166534; }
+    .badge-cancelada, .badge-expirada { background: #F1F5F9; color: #475569; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-cream);
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    .admin-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-danger {
+      background: #FEE2E2;
+      color: #B91C1C;
+    }
+    .btn-danger:hover {
+      background: #FECACA;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand-logo">
+        <span class="brand-title">Laylita Glow Up • Admin</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" target="_blank">Ver sitio público</a>
+        <button id="btn-logout" class="btn btn-soft btn-sm">Cerrar sesión</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section" id="admin-content" style="display: none;">
+    <div class="container">
+      <div class="admin-topbar">
+        <div>
+          <h1 style="font-size: 2.1rem;">Gestión de Agenda y Catálogo</h1>
+          <p id="admin-user-label" style="color: var(--text-muted); font-size: 0.9rem;"></p>
+        </div>
+        <button id="btn-run-cleanup" class="btn btn-soft btn-sm">Depurar vencidos ahora</button>
+      </div>
+
+      <div id="cleanup-status" class="status-banner">
+        <span>Ejecutando verificación de solicitudes y bloques expirados...</span>
+      </div>
+
+      <!-- Navegación interna de 3 pestañas -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-panel="reservas">1. Solicitudes de Citas</button>
+        <button class="admin-tab" data-panel="bloqueos">2. Bloqueos de Horario</button>
+        <button class="admin-tab" data-panel="servicios">3. Catálogo de Servicios</button>
+      </div>
+
+      <!-- PESTAÑA 1: Gestión de Citas (RF-10) -->
+      <section id="tab-reservas" class="panel-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+          <h2 style="font-size: 1.6rem;">Solicitudes registradas</h2>
+          <select id="filter-estado-cita" class="form-control" style="max-width: 220px;">
+            <option value="todas">Todas las citas</option>
+            <option value="pendiente">Pendientes vigentes</option>
+            <option value="confirmada">Confirmadas</option>
+            <option value="cancelada">Canceladas / Expiradas</option>
+          </select>
+        </div>
+        <div id="reservas-list">Cargando solicitudes...</div>
+      </section>
+
+      <!-- PESTAÑA 2: Bloqueos Manuales de Horarios/Días (RF-11) -->
+      <section id="tab-bloqueos" class="panel-box" style="display: none;">
+        <h2 style="font-size: 1.6rem; margin-bottom: 6px;">Bloquear horarios no laborables</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">
+          Bloquea franjas de descanso, días libres o citas tomadas directamente por WhatsApp.
+        </p>
+
+        <form id="form-bloqueo">
+          <div class="form-grid">
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600;">Fecha *</label>
+              <input type="date" id="bloq-fecha" class="form-control" required />
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600;">Hora inicio *</label>
+              <input type="time" id="bloq-inicio" class="form-control" value="09:00" step="900" required />
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600;">Hora fin *</label>
+              <input type="time" id="bloq-fin" class="form-control" value="19:00" step="900" required />
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600;">Motivo *</label>
+              <input type="text" id="bloq-motivo" class="form-control" placeholder="Ej. Día libre / Cita interna" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Registrar bloqueo en agenda</button>
+        </form>
+
+        <hr style="border: none; border-top: 1px solid var(--border-soft); margin: 22px 0;" />
+        <h3 style="font-size: 1.35rem; margin-bottom: 12px;">Bloqueos activos</h3>
+        <div id="bloqueos-list">Cargando bloqueos...</div>
+      </section>
+
+      <!-- PESTAÑA 3: CRUD Catálogo de Servicios (RF-12) -->
+      <section id="tab-servicios" class="panel-box" style="display: none;">
+        <h2 style="font-size: 1.6rem; margin-bottom: 6px;">Gestionar catálogo de servicios</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">
+          La duración debe ser múltiplo de 15 minutos (máximo 120 min) para sincronizar con los bloques horarios.
+        </p>
+
+        <form id="form-servicio">
+          <input type="hidden" id="serv-id" />
+          <div class="form-grid">
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600;">Nombre del servicio *</label>
+              <input type="text" id="serv-nombre" class="form-control" placeholder="Ej. Lifting de Pestañas" required />
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600;">Categoría *</label>
+              <select id="serv-categoria" class="form-control">
+                <option value="pestanas">Pestañas</option>
+                <option value="cejas">Cejas</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600;">Duración (min) *</label>
+              <select id="serv-duracion" class="form-control">
+                <option value="30">30 min (2 bloques)</option>
+                <option value="45">45 min (3 bloques)</option>
+                <option value="60" selected>60 min (4 bloques)</option>
+                <option value="75">75 min (5 bloques)</option>
+                <option value="90">90 min (6 bloques)</option>
+                <option value="105">105 min (7 bloques)</option>
+                <option value="120">120 min (8 bloques)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; font-weight: 600;">Precio (USD) *</label>
+              <input type="number" id="serv-precio" class="form-control" min="1" step="0.50" placeholder="20.00" required />
+            </div>
+          </div>
+          <div style="margin-bottom: 14px;">
+            <label style="font-size: 0.85rem; font-weight: 600;">Descripción corta *</label>
+            <input type="text" id="serv-desc" class="form-control" placeholder="Incluye diseño, hidratación y tinte natural." required />
+          </div>
+          <div class="admin-actions">
+            <button type="submit" id="btn-save-serv" class="btn btn-primary btn-sm">Guardar servicio</button>
+            <button type="button" id="btn-cancel-edit" class="btn btn-soft btn-sm" style="display: none;">Cancelar edición</button>
+          </div>
+        </form>
+
+        <hr style="border: none; border-top: 1px solid var(--border-soft); margin: 22px 0;" />
+        <div id="admin-servicios-list">Cargando catálogo...</div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

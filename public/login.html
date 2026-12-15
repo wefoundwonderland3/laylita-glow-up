@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acceso Administración | Laylita Glow Up</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .login-box {
+      max-width: 440px;
+      margin: 40px auto;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      box-shadow: var(--shadow-soft);
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-cream);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent-pink);
+      background: #FFFFFF;
+    }
+    .error-msg {
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand-logo">
+        <span class="brand-title">Laylita Glow Up</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Volver al inicio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="login-box">
+      <span class="card-tag">Zona Restringida</span>
+      <h1 style="font-size: 2rem; margin: 8px 0 6px;">Panel de Especialista</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 22px;">
+        Inicia sesión con tu cuenta autorizada para gestionar citas, horarios y catálogo.
+      </p>
+
+      <div id="login-error" class="error-msg"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="admin-email">Correo electrónico</label>
+          <input type="email" id="admin-email" class="form-control" placeholder="admin@laylitaglowup.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="admin-password">Contraseña</label>
+          <input type="password" id="admin-password" class="form-control" placeholder="••••••••" required />
+        </div>
+
+        <button type="submit" id="btn-login" class="btn btn-primary" style="width: 100%; margin-top: 8px;">
+          Ingresar al panel
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script type="module">
+    import { auth } from "./js/firebase-config.js";
+    import { signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+    const form = document.getElementById("login-form");
+    const errBox = document.getElementById("login-error");
+    const btn = document.getElementById("btn-login");
+
+    onAuthStateChanged(auth, user => {
+      if (user) {
+        window.location.href = "admin.html";
+      }
+    });
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      errBox.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Verificando...";
+
+      const email = document.getElementById("admin-email").value.trim();
+      const pass = document.getElementById("admin-password").value;
+
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        window.location.href = "admin.html";
+      } catch (err) {
+        console.error(err);
+        errBox.textContent = "Credenciales incorrectas o cuenta no autorizada.";
+        errBox.style.display = "block";
+        btn.disabled = false;
+        btn.textContent = "Ingresar al panel";
+      }
+    });
+  </script>
+</body>
+</html>
