@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esAdmin() {
+      return request.auth != null && request.auth.uid == 'uwYv8JBqkkNO4IFGPG1UyLJNOKl2';
+    }
+
+    function dos(n) {
+      return n < 10 ? '0' + string(n) : string(n);
+    }
+
+    function hhmm(m) {
+      return dos(math.floor(m / 60)) + dos(m % 60);
+    }
+
+    // Colección pública de catálogo de servicios
+    match /servicios/{servicioId} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    // Colección pública anónima de disponibilidad por bloques de 15 min
+    match /bloques_ocupados/{bloqueId} {
+      allow read: if true;
+      allow create: if esAdmin() || bloqueValido(bloqueId);
+      allow update: if esAdmin() || (
+        resource.data.estado == 'pendiente'
+        && resource.data.expiresAt <= request.time
+        && bloqueValido(bloqueId)
+      );
+      allow delete: if esAdmin();
+    }
+
+    // Colección privada de reservas con datos personales de clientas
+    match /reservas/{codigo} {
+      allow read, update, delete: if esAdmin();
+      allow create: if reservaValida(codigo);
+    }
+
+    // Colección privada de bloqueos manuales administrativos
+    match /bloqueos_admin/{bloqueoId} {
+      allow read, write: if esAdmin();
+    }
+
+    function bloqueValido(bloqueId) {
+      let b = request.resource.data;
+      let r = getAfter(/databases/$(database)/documents/reservas/$(b.codigoCita)).data;
+      return b.keys().hasOnly(['fecha', 'minuto', 'indice', 'estado', 'expiresAt', 'codigoCita'])
+        && b.estado == 'pendiente'
+        && r.estado == 'pendiente'
+        && b.indice is int
+        && b.indice >= 0
+        && b.indice < r.bloques.size()
+        && bloqueId == r.bloques[b.indice]
+        && bloqueId == b.fecha + '_' + hhmm(b.minuto)
+        && b.fecha == r.fecha
+        && b.minuto == r.inicioMin + 15 * b.indice
+        && b.expiresAt == r.expiresAt
+        && b.expiresAt > request.time;
+    }
+
+    function bloqueDeReserva(r, i) {
+      return i >= r.bloques.size() ||
+        getAfter(/databases/$(database)/documents/bloques_ocupados/$(r.bloques[i])).data.codigoCita == r.codigo;
+    }
+
+    function reservaValida(codigo) {
+      let r = request.resource.data;
+      let s = get(/databases/$(database)/documents/servicios/$(r.servicioId)).data;
+      return r.keys().hasOnly([
+          'codigo', 'servicioId', 'servicioNombre', 'precio', 'duracionMin',
+          'fecha', 'inicio', 'inicioMin', 'bloques',
+          'nombre', 'telefono', 'correo', 'estado', 'expiresAt', 'createdAt'
+        ])
+        && r.codigo == codigo
+        && r.estado == 'pendiente'
+        && s.activo == true
+        && r.bloques.size() * 15 == s.duracionMin
+        && r.bloques.size() <= 8
+        && r.inicioMin % 15 == 0
+        && r.inicio >= request.time + duration.value(4, 'h')
+        && r.expiresAt > request.time
+        && r.expiresAt <= r.inicio - duration.value(2, 'h')
+        && r.expiresAt <= request.time + duration.value(12, 'h') + duration.value(5, 'm')
+        && bloqueDeReserva(r, 0) && bloqueDeReserva(r, 1)
+        && bloqueDeReserva(r, 2) && bloqueDeReserva(r, 3)
+        && bloqueDeReserva(r, 4) && bloqueDeReserva(r, 5)
+        && bloqueDeReserva(r, 6) && bloqueDeReserva(r, 7);
+    }
+  }
+}
