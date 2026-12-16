@@ -7,6 +7,8 @@ const panelTest1 = document.getElementById("panel-test1");
 const panelTest2 = document.getElementById("panel-test2");
 
 let liveServices = [...DEFAULT_SERVICES];
+// Guarda el servicio previo si la clienta llega desde Test 1 con un Combo (Cejas + Pestañas)
+let carriedComboService = null;
 
 async function syncServices() {
   try {
@@ -30,10 +32,52 @@ function findMatchingService(keyword, fallbackId) {
   );
 }
 
+function renderComboContextBanner() {
+  let banner = document.getElementById("combo-context-banner");
+  if (!carriedComboService) {
+    if (banner) banner.remove();
+    return;
+  }
+
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "combo-context-banner";
+    Object.assign(banner.style, {
+      background: "var(--bg-blush)",
+      border: "1.5px solid var(--border-soft)",
+      borderRadius: "14px",
+      padding: "12px 16px",
+      marginBottom: "18px",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: "10px",
+      fontSize: "0.9rem"
+    });
+    panelTest2.insertBefore(banner, panelTest2.firstChild);
+  }
+
+  banner.innerHTML = `
+    <span>
+      ✨ Manteniendo tu paquete del Test 1: <strong>${carriedComboService.nombre}</strong> ($${Number(carriedComboService.precio).toFixed(2)} • ${carriedComboService.duracionMin} min). Solo definiremos el estilo de tus pestañas.
+    </span>
+    <button type="button" id="btn-clear-combo" class="btn btn-soft btn-sm">Quitar combo</button>
+  `;
+
+  document.getElementById("btn-clear-combo")?.addEventListener("click", () => {
+    carriedComboService = null;
+    renderComboContextBanner();
+  });
+}
+
 function switchTab(tabName) {
   tabButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
   panelTest1.style.display = tabName === "test1" ? "block" : "none";
   panelTest2.style.display = tabName === "test2" ? "block" : "none";
+  if (tabName === "test2") {
+    renderComboContextBanner();
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -42,6 +86,9 @@ tabButtons.forEach(btn => {
 });
 
 const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get("combo")) {
+  carriedComboService = findMatchingService("combo glow up", urlParams.get("combo"));
+}
 if (urlParams.get("tab") === "test2") {
   switchTab("test2");
 }
@@ -74,13 +121,15 @@ function evaluateTest1({ zona, acabado, mantenimiento }) {
       return {
         service: findMatchingService("perfilado", "perfilado-cejas"),
         razon: "Ideal para limpiar y armonizar la forma natural de tus cejas con mínimo mantenimiento diario.",
-        includesExtensions: false
+        includesExtensions: false,
+        isCombo: false
       };
     }
     return {
       service: findMatchingService("laminado", "laminado-cejas"),
       razon: "Alinea y fija el vello hacia arriba logrando cejas más pobladas, definidas y peinadas por semanas.",
-      includesExtensions: false
+      includesExtensions: false,
+      isCombo: false
     };
   }
 
@@ -89,20 +138,23 @@ function evaluateTest1({ zona, acabado, mantenimiento }) {
       return {
         service: findMatchingService("lifting", "lifting-pestanas"),
         razon: "Eleva y curva tus pestañas naturales desde la raíz sin necesidad de extensiones ni retoques quincenales.",
-        includesExtensions: false
+        includesExtensions: false,
+        isCombo: false
       };
     }
     if (acabado === "glamuroso" || mantenimiento === "alta") {
       return {
         service: findMatchingService("volumen", "extensiones-volumen"),
         razon: "Aporta densidad, largo y un efecto de maquillaje listo desde que te despiertas.",
-        includesExtensions: true
+        includesExtensions: true,
+        isCombo: false
       };
     }
     return {
       service: findMatchingService("pelo a pelo", "extensiones-pelo-a-pelo"),
       razon: "Extiende una por una tus pestañas naturales para lograr definición elegante y ligera.",
-      includesExtensions: true
+      includesExtensions: true,
+      isCombo: false
     };
   }
 
@@ -111,13 +163,15 @@ function evaluateTest1({ zona, acabado, mantenimiento }) {
     return {
       service: findMatchingService("combo natural", "combo-natural"),
       razon: "La combinación perfecta para realzar tu mirada de forma fresca y natural sin retoques frecuentes.",
-      includesExtensions: false
+      includesExtensions: false,
+      isCombo: true
     };
   }
   return {
     service: findMatchingService("combo glow up", "combo-glow-up"),
     razon: "Transformación integral para enmarcar tus ojos con máxima definición, volumen y cejas laminadas.",
-    includesExtensions: true
+    includesExtensions: true,
+    isCombo: true
   };
 }
 
@@ -126,7 +180,7 @@ function evaluateTest2({ formaOjo, efecto, volumen }) {
   let diseno = "Diseño Clásico Natural";
   let curvatura = "Curvatura C (largos 8 mm – 11 mm)";
   let explicacion = "Mantiene una transición armónica que acompaña el crecimiento natural de tus pestañas.";
-  let service = volumen === "sutil"
+  let standaloneService = volumen === "sutil"
     ? findMatchingService("pelo a pelo", "extensiones-pelo-a-pelo")
     : findMatchingService("volumen", "extensiones-volumen");
 
@@ -134,32 +188,36 @@ function evaluateTest2({ formaOjo, efecto, volumen }) {
     diseno = efecto === "alargado" ? "Diseño Cat-Eye Suave en Curvatura L" : "Diseño Open-Eye en Curvatura L / M";
     curvatura = "Curvatura L o M (largos moderados 8 mm – 11 mm)";
     explicacion = "La base plana y elevación angular de la curvatura L evita que las puntas rocen con el pliegue del párpado, abriendo la mirada sin pesar.";
-    service = findMatchingService("curvatura l", "extensiones-curvatura-l");
+    standaloneService = findMatchingService("curvatura l", "extensiones-curvatura-l");
   } else if (formaOjo === "redondo" && efecto === "alargado") {
     diseno = "Diseño Cat-Eye Estilizado";
     curvatura = "Curvatura C (largos progresivos 8 mm – 12 mm)";
     explicacion = "Al concentrar el mayor largo hacia la comisura externa, estiliza visualmente el ojo redondo creando un efecto rasgado muy favorecedor.";
-    service = findMatchingService("cat-eye", "extensiones-cat-eye");
+    standaloneService = findMatchingService("cat-eye", "extensiones-cat-eye");
   } else if (formaOjo === "almendrado" && efecto === "abierto") {
     diseno = "Diseño Doll-Eye (Efecto Muñeca)";
     curvatura = "Curvatura CC (mayor largo central 10 mm – 12 mm)";
     explicacion = "Tus ojos almendrados permiten jugar con el largo en el centro del iris para dar amplitud, luminosidad y dulzura.";
-    service = findMatchingService("doll-eye", "extensiones-doll-eye");
+    standaloneService = findMatchingService("doll-eye", "extensiones-doll-eye");
   } else if (formaOjo === "rasgado") {
     diseno = efecto === "abierto" ? "Diseño Doll-Eye Equilibrado" : "Diseño Ardilla (Squirrel)";
     curvatura = "Curvatura CC (pico de largo bajo el arco de la ceja)";
     explicacion = "Eleva el punto más alto justo debajo del arco ciliar para levantar visualmente el extremo del ojo sin alargarlo en exceso.";
-    service = efecto === "abierto"
+    standaloneService = efecto === "abierto"
       ? findMatchingService("doll-eye", "extensiones-doll-eye")
       : findMatchingService("volumen", "extensiones-volumen");
   } else if (efecto === "alargado") {
     diseno = "Diseño Cat-Eye Progresivo";
     curvatura = "Curvatura C / CC (8 mm – 12 mm)";
     explicacion = "Aporta un acabado estilo eyeliner sutil que alarga la mirada con elegancia.";
-    service = findMatchingService("cat-eye", "extensiones-cat-eye");
+    standaloneService = findMatchingService("cat-eye", "extensiones-cat-eye");
   }
 
-  return { diseno, curvatura, explicacion, service };
+  // Si la clienta viene con el Combo de Cejas + Pestañas, conservar el Combo completo
+  const finalService = carriedComboService || standaloneService;
+  const estiloDensidad = volumen === "sutil" ? "acabado sutil" : "acabado con volumen";
+
+  return { diseno, curvatura, explicacion, service: finalService, isCombo: Boolean(carriedComboService), estiloDensidad };
 }
 
 document.getElementById("btn-eval-test1").addEventListener("click", () => {
@@ -168,15 +226,14 @@ document.getElementById("btn-eval-test1").addEventListener("click", () => {
     return;
   }
 
-  const { service, razon, includesExtensions } = evaluateTest1(answersTest1);
+  const { service, razon, includesExtensions, isCombo } = evaluateTest1(answersTest1);
   const box = document.getElementById("result-test1");
 
-  // Cuando el resultado incluye extensiones, el flujo principal lleva directo al Test 2
   const actionsHtml = includesExtensions
     ? `
       <div style="background: var(--bg-blush); border: 1px solid var(--border-soft); border-radius: 16px; padding: 16px; margin-bottom: 14px;">
         <p style="font-size: 0.92rem; margin-bottom: 12px;">
-          ✨ <strong>Paso siguiente:</strong> Como tu recomendación incluye <strong>extensiones de pestañas</strong>, completa el <strong>Test 2</strong> para elegir el diseño ideal (<em>Cat-Eye</em>, <em>Doll-Eye</em> o <em>Curvatura L</em>) según la forma de tus ojos.
+          ✨ <strong>Paso siguiente:</strong> Como tu recomendación incluye <strong>extensiones de pestañas</strong>${isCombo ? " junto con tus cejas" : ""}, completa el <strong>Test 2</strong> para elegir el diseño ideal (<em>Cat-Eye</em>, <em>Doll-Eye</em> o <em>Curvatura L</em>) según la forma de tus ojos.
         </p>
         <button type="button" id="btn-jump-test2" class="btn btn-primary" style="width: 100%;">
           Ir al Test 2: Descubrir mi diseño de pestañas →
@@ -210,6 +267,7 @@ document.getElementById("btn-eval-test1").addEventListener("click", () => {
 
   if (includesExtensions) {
     document.getElementById("btn-jump-test2")?.addEventListener("click", () => {
+      carriedComboService = isCombo ? service : null;
       switchTab("test2");
     });
   }
@@ -223,21 +281,31 @@ document.getElementById("btn-eval-test2").addEventListener("click", () => {
     return;
   }
 
-  const { diseno, curvatura, explicacion, service } = evaluateTest2(answersTest2);
+  const { diseno, curvatura, explicacion, service, isCombo, estiloDensidad } = evaluateTest2(answersTest2);
   const box = document.getElementById("result-test2");
-  const notaDiseno = encodeURIComponent(`${diseno} (${curvatura})`);
+
+  const notaTexto = isCombo
+    ? `Combo completo (Laminado de Cejas + Extensiones ${diseno}, ${curvatura}, ${estiloDensidad})`
+    : `${diseno} (${curvatura})`;
+  const notaDiseno = encodeURIComponent(notaTexto);
+
   box.innerHTML = `
-    <span class="card-tag">Tu Diseño Sugerido</span>
+    <span class="card-tag">${isCombo ? "Tu Combo Completo + Diseño Sugerido" : "Tu Diseño Sugerido"}</span>
     <h2 style="font-size: 1.9rem; margin: 6px 0 6px;">${diseno}</h2>
     <p style="font-weight: 700; color: var(--accent-pink); margin-bottom: 10px;">
       ${service.nombre} • ${curvatura} • ${service.duracionMin} min ($${Number(service.precio).toFixed(2)})
     </p>
     <p>${explicacion}</p>
+    ${isCombo ? `
+      <p style="margin-top: 8px; font-size: 0.92rem; color: var(--accent-pink); font-weight: 600;">
+        ✓ Incluye tu Laminado de Cejas con Diseño seleccionado en el Test 1.
+      </p>
+    ` : ""}
     <div class="disclaimer-note">
       <strong>Validación presencial:</strong> El largo y peso final de las fibras se ajustan en camilla tras evaluar el grosor y resistencia real de tus pestañas naturales.
     </div>
     <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&nota=${notaDiseno}&direct=1" class="btn btn-primary" style="width: 100%;">
-      Elegir fecha y hora con este diseño
+      ${isCombo ? "Agendar Combo completo con este diseño" : "Elegir fecha y hora con este diseño"}
     </a>
   `;
   box.classList.add("visible");
