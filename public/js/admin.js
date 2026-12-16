@@ -4,11 +4,13 @@ import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   addDoc,
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   query,
   where,
   runTransaction,
@@ -227,37 +229,35 @@ window.cancelarCita = async codigo => {
   if (!confirm(`¿Seguro que deseas cancelar la cita ${codigo} y liberar su horario?`)) return;
   try {
     const resRef = doc(db, "reservas", codigo);
-    await runTransaction(db, async tx => {
-      // 1. TODAS LAS LECTURAS PRIMERO (regla estricta de Firestore runTransaction)
-      const resSnap = await tx.get(resRef);
-      if (!resSnap.exists()) throw new Error("La cita no existe.");
-      const r = resSnap.data();
-
-      const blockRefs = (r.bloques || []).map(bId => doc(db, "bloques_ocupados", bId));
-      const blockSnaps = [];
-      for (const bRef of blockRefs) {
-        blockSnaps.push(await tx.get(bRef));
-      }
-
-      // 2. TODAS LAS ESCRITURAS / BORRADOS DESPUÉS
-      blockSnaps.forEach((bSnap, idx) => {
-        if (bSnap.exists() && bSnap.data().codigoCita === codigo) {
-          tx.delete(blockRefs[idx]);
-        }
-      });
-
-      tx.update(resRef, { estado: "cancelada" });
-    });
-
-    await loadReservas();
-    if (typeof showServiceFeedback === "function") {
-      showServiceFeedback(`✅ Cita ${codigo} cancelada y bloques horarios liberados.`);
-    } else {
-      alert(`Cita ${codigo} cancelada y horario liberado.`);
+    const resSnap = await getDoc(resRef);
+    if (!resSnap.exists()) {
+      alert("La cita no existe en la base de datos.");
+      return;
     }
+
+    const r = resSnap.data();
+    const batch = writeBatch(db);
+
+    // 1. Marcar la reserva como cancelada
+    batch.update(resRef, { estado: "cancelada" });
+
+    // 2. Eliminar todos los bloques asociados en bloques_ocupados
+    const bloquesIds = Array.isArray(r.bloques) ? r.bloques : [];
+    for (const bId of bloquesIds) {
+      batch.delete(doc(db, "bloques_ocupados", bId));
+    }
+
+    // Respaldo: buscar también cualquier bloque que tenga codigoCita == codigo
+    const qExtra = query(collection(db, "bloques_ocupados"), where("codigoCita", "==", codigo));
+    const extraSnaps = await getDocs(qExtra);
+    extraSnaps.forEach(d => batch.delete(d.ref));
+
+    await batch.commit();
+    await loadReservas();
+    alert(`✅ Cita ${codigo} cancelada y horario liberado correctamente.`);
   } catch (err) {
-    console.error("Error al cancelar cita:", err);
-    alert(`No se pudo cancelar la cita: ${err.message}`);
+    console.error("Error exacto al cancelar cita:", err);
+    alert(`⚠️ Error al cancelar (${err.code || "desconocido"}): ${err.message}`);
   }
 };
 
@@ -355,37 +355,36 @@ window.eliminarBloqueo = async bloqueoId => {
   if (!confirm("¿Liberar este bloqueo manual y volver a habilitar las horas en la agenda?")) return;
   try {
     const bloqRef = doc(db, "bloqueos_admin", bloqueoId);
-    await runTransaction(db, async tx => {
-      // 1. TODAS LAS LECTURAS PRIMERO
-      const snap = await tx.get(bloqRef);
-      if (!snap.exists()) return;
-      const data = snap.data();
-
-      const blockRefs = (data.bloques || []).map(bId => doc(db, "bloques_ocupados", bId));
-      const blockSnaps = [];
-      for (const bRef of blockRefs) {
-        blockSnaps.push(await tx.get(bRef));
-      }
-
-      // 2. TODOS LOS BORRADOS DESPUÉS
-      blockSnaps.forEach((bSnap, idx) => {
-        if (bSnap.exists() && bSnap.data().estado === "bloqueo_admin") {
-          tx.delete(blockRefs[idx]);
-        }
-      });
-
-      tx.delete(bloqRef);
-    });
-
-    await loadBloqueos();
-    if (typeof showServiceFeedback === "function") {
-      showServiceFeedback("✅ Bloqueo eliminado y horarios habilitados nuevamente.");
-    } else {
-      alert("Bloqueo eliminado correctamente.");
+    const snap = await getDoc(bloqRef);
+    if (!snap.exists()) {
+      await loadBloqueos();
+      return;
     }
+
+    const data = snap.data();
+    const batch = writeBatch(db);
+
+    // 1. Eliminar cada bloque ocupado registrado en el bloqueo
+    const bloquesIds = Array.isArray(data.bloques) ? data.bloques : [];
+    for (const bId of bloquesIds) {
+      batch.delete(doc(db, "bloques_ocupados", bId));
+    }
+
+    // Respaldo: buscar por codigoCita == "ADMIN-xxxxxx"
+    const adminTag = `ADMIN-${bloqueoId.slice(0, 6)}`;
+    const qExtra = query(collection(db, "bloques_ocupados"), where("codigoCita", "==", adminTag));
+    const extraSnaps = await getDocs(qExtra);
+    extraSnaps.forEach(d => batch.delete(d.ref));
+
+    // 2. Eliminar el registro maestro en bloqueos_admin
+    batch.delete(bloqRef);
+
+    await batch.commit();
+    await loadBloqueos();
+    alert("✅ Bloqueo eliminado y horarios habilitados nuevamente.");
   } catch (err) {
-    console.error("Error al eliminar bloqueo:", err);
-    alert(`No se pudo eliminar el bloqueo: ${err.message}`);
+    console.error("Error exacto al eliminar bloqueo:", err);
+    alert(`⚠️ Error al eliminar bloqueo (${err.code || "desconocido"}): ${err.message}`);
   }
 };
 
