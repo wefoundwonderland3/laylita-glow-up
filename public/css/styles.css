@@ -87,7 +87,7 @@ h1, h2, h3, .brand-title {
   gap: 18px;
 }
 
-.nav-links a:not(.btn) {
+.nav-links a {
   text-decoration: none;
   color: var(--text-dark);
   font-size: 0.92rem;
@@ -95,15 +95,9 @@ h1, h2, h3, .brand-title {
   transition: color 0.2s ease;
 }
 
-.nav-links a:not(.btn):hover,
-.nav-links a:not(.btn).active {
+.nav-links a:hover,
+.nav-links a.active {
   color: var(--accent-pink);
-}
-
-.nav-links a.btn-primary,
-.nav-links a.btn-primary:hover,
-.btn-primary:hover {
-  color: #FFFFFF;
 }
 
 /* Botones suaves */
@@ -155,6 +149,7 @@ h1, h2, h3, .brand-title {
 .btn-sm {
   padding: 8px 16px;
   font-size: 0.85rem;
+  
 }
 
 /* Hero Section */
@@ -480,13 +475,4 @@ h1, h2, h3, .brand-title {
   .hero {
     padding: 36px 0 24px;
   }
-}
-
-/* Fix definitivo para el botón Agendar cita en el navbar */
-header.navbar .nav-links a.btn.btn-primary,
-header.navbar .nav-links a.btn.btn-primary:link,
-header.navbar .nav-links a.btn.btn-primary:visited,
-header.navbar .nav-links a.btn.btn-primary:hover,
-header.navbar .nav-links a.btn.btn-primary:active {
-  color: #FFFFFF !important;
 }
