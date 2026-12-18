@@ -1,4 +1,4 @@
-import { db, BUSINESS_CONFIG, escapeHtml, resolveServiceImage, DEFAULT_SERVICE_IMAGE } from "./firebase-config.js";
+import { db, BUSINESS_CONFIG, escapeHtml } from "./firebase-config.js";
 import { DEFAULT_SERVICES } from "./default-services.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -18,59 +18,6 @@ if (waDirectBtn) {
 if (igDirectBtn && BUSINESS_CONFIG.instagramUrl) {
   igDirectBtn.href = BUSINESS_CONFIG.instagramUrl;
 }
-
-// Showreel cinematográfico del Hero (auto-avance con Ken Burns + pausa accesible)
-function initHeroShowreel() {
-  const slides = document.querySelectorAll(".hero-slide");
-  const dots = document.querySelectorAll(".hero-dot");
-  const toggleBtn = document.getElementById("hero-reel-toggle");
-  if (!slides.length) return;
-
-  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let current = 0;
-  let paused = prefersReduced;
-  let timer = null;
-
-  function showSlide(index) {
-    current = (index + slides.length) % slides.length;
-    slides.forEach((slide, idx) => {
-      slide.classList.toggle("active", idx === current);
-    });
-    dots.forEach((dot, idx) => {
-      dot.classList.toggle("active", idx === current);
-    });
-  }
-
-  function startAuto() {
-    clearInterval(timer);
-    if (paused) return;
-    timer = setInterval(() => showSlide(current + 1), 5500);
-  }
-
-  if (toggleBtn) {
-    toggleBtn.textContent = paused ? "Play" : "Pausa";
-    toggleBtn.setAttribute("aria-pressed", String(paused));
-    toggleBtn.setAttribute("aria-label", paused ? "Reanudar showreel" : "Pausar showreel");
-    toggleBtn.addEventListener("click", () => {
-      paused = !paused;
-      toggleBtn.textContent = paused ? "Play" : "Pausa";
-      toggleBtn.setAttribute("aria-pressed", String(paused));
-      toggleBtn.setAttribute("aria-label", paused ? "Reanudar showreel" : "Pausar showreel");
-      startAuto();
-    });
-  }
-
-  dots.forEach(dot => {
-    dot.addEventListener("click", () => {
-      showSlide(Number(dot.dataset.slide || 0));
-      startAuto();
-    });
-  });
-
-  startAuto();
-}
-
-initHeroShowreel();
 
 function inferCategory(service) {
   if (service.categoria) {
@@ -105,46 +52,25 @@ function renderServices(filter = "todos") {
   grid.innerHTML = filtered.map(service => {
     const cat = inferCategory(service);
     const catLabel = getCategoryLabel(cat);
-    const imgUrl = resolveServiceImage(service, DEFAULT_SERVICES);
     return `
       <article class="card">
-        <div class="card-media">
-          <img
-            src="${escapeHtml(imgUrl)}"
-            alt="${escapeHtml(service.nombre)}"
-            loading="lazy"
-            decoding="async"
-            data-fallback="${escapeHtml(DEFAULT_SERVICE_IMAGE)}"
-          />
+        <div>
           <span class="card-tag">${escapeHtml(catLabel)}</span>
+          <h3>${escapeHtml(service.nombre)}</h3>
+          <p class="card-desc">${escapeHtml(service.descripcion)}</p>
         </div>
-        <div class="card-body">
-          <div>
-            <h3>${escapeHtml(service.nombre)}</h3>
-            <p class="card-desc">${escapeHtml(service.descripcion)}</p>
+        <div>
+          <div class="card-meta">
+            <span class="meta-duration">⏱ ${escapeHtml(service.duracionMin)} min</span>
+            <span class="meta-price">$${Number(service.precio).toFixed(2)}</span>
           </div>
-          <div>
-            <div class="card-meta">
-              <span class="meta-duration">⏱ ${escapeHtml(service.duracionMin)} min</span>
-              <span class="meta-price">$${Number(service.precio).toFixed(2)}</span>
-            </div>
-            <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&direct=1" class="btn btn-primary" style="width: 100%;">
-              Agendar este servicio
-            </a>
-          </div>
+          <a href="agendar.html?servicio=${encodeURIComponent(service.id)}&direct=1" class="btn btn-primary" style="width: 100%;">
+            Agendar este servicio
+          </a>
         </div>
       </article>
     `;
   }).join("");
-
-  grid.querySelectorAll(".card-media img").forEach(img => {
-    img.addEventListener("error", () => {
-      const fallback = img.dataset.fallback;
-      if (fallback && img.getAttribute("src") !== fallback) {
-        img.src = fallback;
-      }
-    }, { once: true });
-  });
 }
 
 async function loadCatalog() {

@@ -1,4 +1,4 @@
-import { db, escapeHtml, resolveServiceImage } from "./firebase-config.js";
+import { db, escapeHtml } from "./firebase-config.js";
 import { DEFAULT_SERVICES } from "./default-services.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -267,19 +267,13 @@ document.getElementById("btn-eval-test1").addEventListener("click", () => {
       </a>
     `;
 
-  const imgUrl = resolveServiceImage(service, DEFAULT_SERVICES);
   box.innerHTML = `
-    <div class="result-service-hero">
-      <img class="result-service-img" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(service.nombre)}" loading="lazy" decoding="async" />
-      <div>
-        <span class="card-tag">Servicio Recomendado</span>
-        <h2 style="font-size: 1.9rem; margin: 6px 0 8px;">${escapeHtml(service.nombre)}</h2>
-        <p style="font-weight: 700; color: var(--accent-pink); margin-bottom: 10px;">
-          ⏱ ${escapeHtml(service.duracionMin)} min • Tarifa: $${Number(service.precio).toFixed(2)} USD
-        </p>
-        <p>${escapeHtml(razon)}</p>
-      </div>
-    </div>
+    <span class="card-tag">Servicio Recomendado</span>
+    <h2 style="font-size: 1.9rem; margin: 6px 0 8px;">${escapeHtml(service.nombre)}</h2>
+    <p style="font-weight: 700; color: var(--accent-pink); margin-bottom: 10px;">
+      ⏱ ${escapeHtml(service.duracionMin)} min • Tarifa: $${Number(service.precio).toFixed(2)} USD
+    </p>
+    <p>${escapeHtml(razon)}</p>
     <div class="disclaimer-note">
       <strong>Nota importante:</strong> Esta sugerencia es orientativa y no sustituye una evaluación profesional. Antes de iniciar el procedimiento realizamos una revisión presencial de la salud de tu vello o pestaña natural y prueba de sensibilidad.
     </div>
@@ -311,19 +305,13 @@ document.getElementById("btn-eval-test2").addEventListener("click", () => {
     : `${diseno} (${curvatura})`;
   const notaDiseno = encodeURIComponent(notaTexto);
 
-  const imgUrl = resolveServiceImage(service, DEFAULT_SERVICES);
   box.innerHTML = `
-    <div class="result-service-hero">
-      <img class="result-service-img" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(service.nombre)}" loading="lazy" decoding="async" />
-      <div>
-        <span class="card-tag">${isCombo ? "Tu Combo Completo + Diseño Sugerido" : "Tu Diseño Sugerido"}</span>
-        <h2 style="font-size: 1.9rem; margin: 6px 0 6px;">${escapeHtml(diseno)}</h2>
-        <p style="font-weight: 700; color: var(--accent-pink); margin-bottom: 10px;">
-          ${escapeHtml(service.nombre)} • ${escapeHtml(curvatura)} • ${escapeHtml(service.duracionMin)} min ($${Number(service.precio).toFixed(2)})
-        </p>
-        <p>${escapeHtml(explicacion)}</p>
-      </div>
-    </div>
+    <span class="card-tag">${isCombo ? "Tu Combo Completo + Diseño Sugerido" : "Tu Diseño Sugerido"}</span>
+    <h2 style="font-size: 1.9rem; margin: 6px 0 6px;">${escapeHtml(diseno)}</h2>
+    <p style="font-weight: 700; color: var(--accent-pink); margin-bottom: 10px;">
+      ${escapeHtml(service.nombre)} • ${escapeHtml(curvatura)} • ${escapeHtml(service.duracionMin)} min ($${Number(service.precio).toFixed(2)})
+    </p>
+    <p>${escapeHtml(explicacion)}</p>
     ${isCombo ? `
       <p style="margin-top: 8px; font-size: 0.92rem; color: var(--accent-pink); font-weight: 600;">
         ✓ Conservamos tu paquete seleccionado en el Test 1: ${escapeHtml(service.nombre)}.

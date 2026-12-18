@@ -245,23 +245,6 @@
             <label for="serv-desc" style="font-size: 0.85rem; font-weight: 600;">Descripción corta *</label>
             <input type="text" id="serv-desc" class="form-control" placeholder="Incluye diseño, limpieza con hilo e hidratación." maxlength="280" required />
           </div>
-          <div style="margin-bottom: 14px; padding: 14px; background: var(--bg-cream); border: 1px dashed var(--border-soft); border-radius: var(--radius-md);">
-            <label for="serv-imagen-url" style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px;">
-              Imagen del servicio (URL o subir archivo)
-            </label>
-            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-              <input type="text" id="serv-imagen-url" class="form-control" style="flex: 1; min-width: 200px; background: #FFFFFF;" placeholder="Ej. images/servicio-laminado-cejas.svg o https://..." />
-              <label for="serv-imagen-file" class="btn btn-soft btn-sm" style="cursor: pointer;">Subir foto</label>
-              <input type="file" id="serv-imagen-file" accept="image/jpeg,image/png,image/webp" style="display: none;" />
-              <button type="button" id="btn-clear-serv-img" class="btn btn-soft btn-sm" style="display: none;">Quitar foto</button>
-            </div>
-            <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">
-              Si subes una foto desde tu dispositivo se optimiza automáticamente para cargar rápido en móviles. Si lo dejas vacío se usará la imagen predeterminada.
-            </p>
-            <div id="serv-imagen-preview-wrap" style="display: none; margin-top: 10px;">
-              <img id="serv-imagen-preview" src="" alt="Vista previa del servicio" class="service-thumb" style="width: 140px; height: 105px;" />
-            </div>
-          </div>
           <div class="admin-actions">
             <button type="submit" id="btn-save-serv" class="btn btn-primary btn-sm">Guardar servicio</button>
             <button type="button" id="btn-cancel-edit" class="btn btn-soft btn-sm" style="display: none;">Cancelar edición</button>

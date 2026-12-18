@@ -26,31 +26,6 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-// Imagen genérica de respaldo para servicios sin foto asignada
-export const DEFAULT_SERVICE_IMAGE = "images/servicio-pelo-a-pelo.svg";
-
-// Valida que una URL de imagen sea segura antes de usarla en src=""
-export function isSafeImageUrl(rawUrl) {
-  const value = String(rawUrl ?? "").trim();
-  if (!value) return "";
-  if (/^https?:\/\//i.test(value)) return value;
-  if (/^images\/[a-zA-Z0-9._\-/]+$/.test(value) && !value.includes("..")) return value;
-  if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
-  return "";
-}
-
-// Resuelve la imagen de un servicio (propia en Firestore → respaldo del catálogo base → genérica)
-export function resolveServiceImage(service, fallbackCatalog = []) {
-  const direct = isSafeImageUrl(service?.imagenUrl);
-  if (direct) return direct;
-  if (service?.id && Array.isArray(fallbackCatalog)) {
-    const match = fallbackCatalog.find(item => item.id === service.id);
-    const matchedUrl = isSafeImageUrl(match?.imagenUrl);
-    if (matchedUrl) return matchedUrl;
-  }
-  return DEFAULT_SERVICE_IMAGE;
-}
-
 // Configuración global del emprendimiento (Guayaquil, Ecuador)
 export const BUSINESS_CONFIG = {
   nombre: "Laylita Glow Up",
