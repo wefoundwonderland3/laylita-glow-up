@@ -1,4 +1,4 @@
-import { db, BUSINESS_CONFIG, escapeHtml } from "./firebase-config.js";
+import { db, BUSINESS_CONFIG, escapeHtml, resolveServiceImage } from "./firebase-config.js";
 import { DEFAULT_SERVICES } from "./default-services.js";
 import {
   collection,
@@ -116,12 +116,18 @@ function handleServiceChange() {
 
   const s = state.selectedService;
   const numBloques = Math.round(s.duracionMin / 15);
+  const imgUrl = resolveServiceImage(s, DEFAULT_SERVICES);
   servicioPreview.innerHTML = `
-    <strong>${escapeHtml(s.nombre)}</strong><br/>
-    <span style="color: var(--text-muted);">${escapeHtml(s.descripcion)}</span><br/>
-    <span style="color: var(--accent-pink); font-weight: 700;">
-      Duración: ${escapeHtml(s.duracionMin)} min (${numBloques} bloques) • Tarifa: $${Number(s.precio).toFixed(2)} USD
-    </span>
+    <div class="service-preview-flex">
+      <img class="service-thumb" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(s.nombre)}" loading="lazy" decoding="async" />
+      <div>
+        <strong>${escapeHtml(s.nombre)}</strong><br/>
+        <span style="color: var(--text-muted);">${escapeHtml(s.descripcion)}</span><br/>
+        <span style="color: var(--accent-pink); font-weight: 700;">
+          Duración: ${escapeHtml(s.duracionMin)} min (${numBloques} bloques) • Tarifa: $${Number(s.precio).toFixed(2)} USD
+        </span>
+      </div>
+    </div>
   `;
   servicioPreview.style.display = "block";
 }
@@ -129,9 +135,16 @@ function handleServiceChange() {
 function renderSummaryStep2() {
   const s = state.selectedService;
   if (!s) return;
-  document.getElementById("summary-step2").innerHTML =
-    `Tratamiento: <strong>${escapeHtml(s.nombre)}</strong> (${escapeHtml(s.duracionMin)} min • $${Number(s.precio).toFixed(2)})` +
-    (state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${escapeHtml(state.notaTest)}</span>` : "");
+  const imgUrl = resolveServiceImage(s, DEFAULT_SERVICES);
+  document.getElementById("summary-step2").innerHTML = `
+    <div class="service-preview-flex">
+      <img class="service-thumb-sm" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(s.nombre)}" loading="lazy" decoding="async" />
+      <div>
+        Tratamiento: <strong>${escapeHtml(s.nombre)}</strong> (${escapeHtml(s.duracionMin)} min • $${Number(s.precio).toFixed(2)})
+        ${state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${escapeHtml(state.notaTest)}</span>` : ""}
+      </div>
+    </div>
+  `;
 }
 
 function findServiceFromParams(paramId, paramSug) {
@@ -350,10 +363,17 @@ document.getElementById("btn-to-step3").addEventListener("click", () => {
   const horaInicioStr = minutesToReadable(state.selectedStartMin);
   const horaFinStr = minutesToReadable(state.selectedStartMin + s.duracionMin);
 
-  document.getElementById("summary-step3").innerHTML =
-    `<strong>${escapeHtml(s.nombre)}</strong> ($${Number(s.precio).toFixed(2)})<br/>` +
-    `Fecha: <strong>${escapeHtml(state.selectedDate)}</strong> • Horario: <strong>${horaInicioStr} – ${horaFinStr}</strong>` +
-    (state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${escapeHtml(state.notaTest)}</span>` : "");
+  const imgUrl = resolveServiceImage(s, DEFAULT_SERVICES);
+  document.getElementById("summary-step3").innerHTML = `
+    <div class="service-preview-flex">
+      <img class="service-thumb-sm" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(s.nombre)}" loading="lazy" decoding="async" />
+      <div>
+        <strong>${escapeHtml(s.nombre)}</strong> ($${Number(s.precio).toFixed(2)})<br/>
+        Fecha: <strong>${escapeHtml(state.selectedDate)}</strong> • Horario: <strong>${horaInicioStr} – ${horaFinStr}</strong>
+        ${state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${escapeHtml(state.notaTest)}</span>` : ""}
+      </div>
+    </div>
+  `;
   goToStep(3);
 });
 
@@ -484,8 +504,10 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
     const horaInicioStr = minutesToReadable(inicioMin);
     const expStr = formatGyeExpiry(expiresAtDate);
 
+    const receiptImgUrl = resolveServiceImage(s, DEFAULT_SERVICES);
     document.getElementById("receipt-codigo").textContent = codigoCita;
     document.getElementById("receipt-details").innerHTML = `
+      <img class="receipt-hero-img" src="${escapeHtml(receiptImgUrl)}" alt="${escapeHtml(s.nombre)}" loading="lazy" decoding="async" />
       <p><strong>Clienta:</strong> ${escapeHtml(nombre)}</p>
       <p><strong>Servicio:</strong> ${escapeHtml(s.nombre)} ($${Number(s.precio).toFixed(2)})</p>
       <p><strong>Fecha y hora:</strong> ${escapeHtml(fechaStr)} a las ${horaInicioStr}</p>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D0807"/>
+      <stop offset="55%" stop-color="#261611"/>
+      <stop offset="100%" stop-color="#0A0605"/>
+    </linearGradient>
+    <radialGradient id="spotGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#CFA074" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#CFA074" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0D0807" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="warmBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#CFA074" stop-opacity="0.65"/>
+      <stop offset="60%" stop-color="#CFA074" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0D0807" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bgGrad)"/>
+  
+        <circle cx="1320" cy="480" r="460" fill="url(#spotGlow)" opacity="0.7"/>
+        <g opacity="0.22">
+          <rect x="180" y="-40" width="75" height="1160" fill="url(#warmBeam)" transform="skewX(10)"/>
+          <rect x="340" y="-40" width="110" height="1160" fill="url(#warmBeam)" transform="skewX(10)"/>
+        </g>
+        <!-- Stylized feathered brow grooming strokes -->
+        <g transform="translate(560, 310)" fill="none" stroke-linecap="round">
+          <path d="M40 280 C220 110, 560 95, 790 225" stroke="#EBC8A4" stroke-width="3" opacity="0.34"/>
+          <path d="M85 250 C92 210, 108 185, 130 165" stroke="#FCEAD5" stroke-width="2.8" opacity="0.52"/>
+          <path d="M138 220 C150 176, 170 150, 198 132" stroke="#FCEAD5" stroke-width="3" opacity="0.56"/>
+          <path d="M196 196 C214 152, 238 128, 270 112" stroke="#FCEAD5" stroke-width="3" opacity="0.60"/>
+          <path d="M262 178 C286 136, 318 116, 354 102" stroke="#FCEAD5" stroke-width="3.2" opacity="0.64"/>
+          <path d="M336 168 C364 130, 400 112, 438 104" stroke="#FCEAD5" stroke-width="3.2" opacity="0.64"/>
+          <path d="M412 164 C444 132, 480 120, 520 116" stroke="#FCEAD5" stroke-width="3" opacity="0.60"/>
+          <path d="M488 168 C524 142, 562 134, 602 134" stroke="#FCEAD5" stroke-width="2.8" opacity="0.55"/>
+          <path d="M562 178 C602 160, 642 156, 682 160" stroke="#FCEAD5" stroke-width="2.6" opacity="0.48"/>
+          <path d="M634 192 C676 182, 718 184, 756 194" stroke="#FCEAD5" stroke-width="2.3" opacity="0.40"/>
+          <!-- Sleek spoolie silhouette -->
+          <line x1="650" y1="360" x2="960" y2="120" stroke="#D9A46B" stroke-width="5" opacity="0.48"/>
+          <ellipse cx="622" cy="382" rx="44" ry="11" fill="#F8E7D2" opacity="0.28" transform="rotate(-37 622 382)"/>
+        </g>
+        
+</svg>

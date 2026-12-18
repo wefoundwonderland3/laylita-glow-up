@@ -7,6 +7,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Visagismo, limpieza y perfilado preciso para armonizar la forma natural de tus cejas.",
     duracionMin: 45,
     precio: 12.00,
+    imagenUrl: "images/servicio-perfilado-cejas.svg",
     activo: true
   },
   {
@@ -16,6 +17,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Alisado y fijación del vello hacia arriba con diseño personalizado para un acabado definido y peinado.",
     duracionMin: 60,
     precio: 18.00,
+    imagenUrl: "images/servicio-laminado-cejas.svg",
     activo: true
   },
   {
@@ -25,6 +27,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Elevación y curvatura natural desde la raíz con hidratación profunda y tinte sin extensiones.",
     duracionMin: 60,
     precio: 20.00,
+    imagenUrl: "images/servicio-lifting-pestanas.svg",
     activo: true
   },
   {
@@ -34,6 +37,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Aplicación clásica fibra por fibra para un acabado sutil, ligero y elegante.",
     duracionMin: 90,
     precio: 25.00,
+    imagenUrl: "images/servicio-pelo-a-pelo.svg",
     activo: true
   },
   {
@@ -43,6 +47,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Largos progresivos hacia la comisura externa en curvatura C/CC para estilizar y alargar la mirada.",
     duracionMin: 90,
     precio: 28.00,
+    imagenUrl: "images/servicio-cat-eye.svg",
     activo: true
   },
   {
@@ -52,6 +57,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Mayor longitud central en curvatura CC para abrir, iluminar y dar dulzura a ojos almendrados o rasgados.",
     duracionMin: 90,
     precio: 28.00,
+    imagenUrl: "images/servicio-doll-eye.svg",
     activo: true
   },
   {
@@ -61,6 +67,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Diseño especializado en curvatura L/M de base plana que eleva la mirada sin rozar el pliegue del párpado.",
     duracionMin: 90,
     precio: 30.00,
+    imagenUrl: "images/servicio-curvatura-l.svg",
     activo: true
   },
   {
@@ -70,6 +77,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Mayor densidad y frondosidad personalizada según tu tipo de ojo.",
     duracionMin: 90,
     precio: 30.00,
+    imagenUrl: "images/servicio-volumen.svg",
     activo: true
   },
   {
@@ -79,6 +87,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Renovación completa y fresca: curvatura natural con tinte en pestañas más diseño y perfilado de cejas.",
     duracionMin: 105,
     precio: 29.00,
+    imagenUrl: "images/servicio-combo-natural.svg",
     activo: true
   },
   {
@@ -88,6 +97,7 @@ export const DEFAULT_SERVICES = [
     descripcion: "Transformación total de mirada con extensiones personalizadas y laminado de cejas con diseño.",
     duracionMin: 120,
     precio: 42.00,
+    imagenUrl: "images/servicio-combo-glow-up.svg",
     activo: true
   }
 ];

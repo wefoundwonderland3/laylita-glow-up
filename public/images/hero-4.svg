@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#100A09"/>
+      <stop offset="55%" stop-color="#301B16"/>
+      <stop offset="100%" stop-color="#0A0605"/>
+    </linearGradient>
+    <radialGradient id="spotGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E5B293" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#E5B293" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#100A09" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="warmBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E5B293" stop-opacity="0.65"/>
+      <stop offset="60%" stop-color="#E5B293" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#100A09" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bgGrad)"/>
+  
+        <circle cx="960" cy="480" r="640" fill="url(#spotGlow)" opacity="0.68"/>
+        <circle cx="480" cy="240" r="140" fill="#E5B293" opacity="0.06"/>
+        <circle cx="1520" cy="760" r="220" fill="#DB2777" opacity="0.07"/>
+        <!-- Minimalist symmetric dual-eye editorial composition -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M360 520 Q560 400 760 520 Q560 610 360 520 Z" stroke="#F8E7D2" stroke-width="2.6" opacity="0.42"/>
+          <path d="M1160 520 Q1360 400 1560 520 Q1360 610 1160 520 Z" stroke="#F8E7D2" stroke-width="2.6" opacity="0.42"/>
+          <path d="M320 410 Q540 310 780 390" stroke="#E5B293" stroke-width="4" opacity="0.42"/>
+          <path d="M1140 390 Q1380 310 1600 410" stroke="#E5B293" stroke-width="4" opacity="0.42"/>
+          <!-- Delicate golden sparkles -->
+          <path d="M960 220 L968 250 L998 258 L968 266 L960 296 L952 266 L922 258 L952 250 Z" fill="#F8E7D2" opacity="0.34"/>
+          <path d="M1480 260 L1484 276 L1500 280 L1484 284 L1480 300 L1476 284 L1460 280 L1476 276 Z" fill="#E5B293" opacity="0.32"/>
+          <path d="M440 700 L444 714 L458 718 L444 722 L440 736 L436 722 L422 718 L436 714 Z" fill="#E5B293" opacity="0.28"/>
+        </g>
+        
+</svg>

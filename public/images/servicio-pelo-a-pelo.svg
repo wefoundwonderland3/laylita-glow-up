@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="100%" stop-color="#FBE4EC"/>
+    </linearGradient>
+    <radialGradient id="softGlow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#FBE4EC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#cardBg)"/>
+  <circle cx="400" cy="285" r="245" fill="url(#softGlow)"/>
+  <circle cx="690" cy="110" r="120" fill="#BE185D" opacity="0.09"/>
+  <circle cx="110" cy="500" r="130" fill="#BE185D" opacity="0.08"/>
+  
+      <g fill="none" stroke-linecap="round">
+        <path d="M165 340 Q400 220 635 340 Q400 445 165 340 Z" fill="#FFFFFF" stroke="#3B2526" stroke-width="4"/>
+        <circle cx="400" cy="336" r="56" fill="#D998B4" opacity="0.28" stroke="#3B2526" stroke-width="3"/>
+        <circle cx="400" cy="336" r="22" fill="#3B2526"/>
+        <circle cx="386" cy="322" r="7" fill="#FFFFFF" opacity="0.9"/>
+        <!-- Delicate evenly spaced classic 1:1 fibers -->
+        <path d="M210 318 Q186 270 162 244" stroke="#2A191C" stroke-width="3.2"/>
+        <path d="M254 294 Q236 232 212 200" stroke="#2A191C" stroke-width="3.4"/>
+        <path d="M302 276 Q292 206 274 170" stroke="#2A191C" stroke-width="3.6"/>
+        <path d="M352 264 Q350 190 342 152" stroke="#2A191C" stroke-width="3.8"/>
+        <path d="M402 260 Q408 186 410 148" stroke="#2A191C" stroke-width="3.8"/>
+        <path d="M452 264 Q468 192 480 154" stroke="#2A191C" stroke-width="3.8"/>
+        <path d="M500 276 Q526 208 548 172" stroke="#2A191C" stroke-width="3.6"/>
+        <path d="M546 294 Q580 236 608 206" stroke="#2A191C" stroke-width="3.4"/>
+        <path d="M588 316 Q624 272 652 250" stroke="#2A191C" stroke-width="3.2"/>
+      </g>
+    
+  <text x="400" y="528" text-anchor="middle" font-family="'Plus Jakarta Sans', -apple-system, sans-serif" font-size="22" font-weight="600" letter-spacing="4" fill="#6D2842" opacity="0.8">CLÁSICAS 1:1</text>
+</svg>

@@ -1,4 +1,4 @@
-import { db, auth, ADMIN_UID, escapeHtml } from "./firebase-config.js";
+import { db, auth, ADMIN_UID, escapeHtml, isSafeImageUrl, resolveServiceImage } from "./firebase-config.js";
 import { DEFAULT_SERVICES } from "./default-services.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
@@ -470,6 +470,96 @@ const formServ = document.getElementById("form-servicio");
 const btnCancelEdit = document.getElementById("btn-cancel-edit");
 const servFeedback = document.getElementById("serv-feedback");
 const btnSeedServices = document.getElementById("btn-seed-services");
+const servImagenUrlInput = document.getElementById("serv-imagen-url");
+const servImagenFileInput = document.getElementById("serv-imagen-file");
+const servImagenPreviewWrap = document.getElementById("serv-imagen-preview-wrap");
+const servImagenPreview = document.getElementById("serv-imagen-preview");
+const btnClearServImg = document.getElementById("btn-clear-serv-img");
+
+// Guarda un Data URL optimizado si la administradora subió una foto local
+let pendingImageDataUrl = "";
+
+function updateServiceImagePreview(src) {
+  const safeSrc = isSafeImageUrl(src);
+  if (safeSrc) {
+    servImagenPreview.src = safeSrc;
+    servImagenPreviewWrap.style.display = "block";
+    btnClearServImg.style.display = "inline-flex";
+  } else {
+    servImagenPreview.src = "";
+    servImagenPreviewWrap.style.display = "none";
+    btnClearServImg.style.display = "none";
+  }
+}
+
+function compressImageToDataUrl(file, maxWidth = 800, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo de imagen."));
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("El archivo seleccionado no es una imagen válida."));
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve(dataUrl);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+servImagenUrlInput?.addEventListener("input", () => {
+  pendingImageDataUrl = "";
+  const val = servImagenUrlInput.value.trim();
+  updateServiceImagePreview(val);
+});
+
+servImagenFileInput?.addEventListener("change", async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    showServiceFeedback("⚠️ Selecciona un archivo de imagen válido (JPG, PNG o WebP).", true);
+    servImagenFileInput.value = "";
+    return;
+  }
+  try {
+    let dataUrl = await compressImageToDataUrl(file, 800, 0.78);
+    if (dataUrl.length > 260000) {
+      dataUrl = await compressImageToDataUrl(file, 640, 0.65);
+    }
+    if (dataUrl.length > 350000) {
+      showServiceFeedback("⚠️ La imagen sigue siendo muy pesada. Elige una foto más liviana o pega una URL.", true);
+      servImagenFileInput.value = "";
+      return;
+    }
+    pendingImageDataUrl = dataUrl;
+    servImagenUrlInput.value = "";
+    servImagenUrlInput.placeholder = "Foto local lista para guardar (optimizada)";
+    updateServiceImagePreview(dataUrl);
+    showServiceFeedback("🖼️ Imagen lista y optimizada. Pulsa Guardar/Actualizar servicio para aplicarla.");
+  } catch (err) {
+    console.error(err);
+    showServiceFeedback(`⚠️ ${err.message}`, true);
+    servImagenFileInput.value = "";
+  }
+});
+
+btnClearServImg?.addEventListener("click", () => {
+  pendingImageDataUrl = "";
+  servImagenUrlInput.value = "";
+  servImagenUrlInput.placeholder = "Ej. images/servicio-laminado-cejas.svg o https://...";
+  if (servImagenFileInput) servImagenFileInput.value = "";
+  updateServiceImagePreview("");
+});
 
 function slugifyServiceName(name) {
   return name
@@ -550,12 +640,21 @@ formServ.addEventListener("submit", async e => {
     return;
   }
 
+  const rawImagenUrl = servImagenUrlInput ? servImagenUrlInput.value.trim() : "";
+  const chosenImagenUrl = pendingImageDataUrl || rawImagenUrl;
+  const safeImagenUrl = chosenImagenUrl ? isSafeImageUrl(chosenImagenUrl) : "";
+  if (chosenImagenUrl && !safeImagenUrl) {
+    showServiceFeedback("⚠️ La URL de imagen debe iniciar con https://, http:// o images/...", true);
+    return;
+  }
+
   const payload = {
     nombre,
     categoria: document.getElementById("serv-categoria").value,
     duracionMin,
     precio,
     descripcion,
+    imagenUrl: safeImagenUrl,
     activo: true
   };
 
@@ -603,6 +702,13 @@ function resetServiceForm() {
   document.getElementById("serv-id").value = "";
   document.getElementById("btn-save-serv").textContent = "Guardar servicio";
   btnCancelEdit.style.display = "none";
+  pendingImageDataUrl = "";
+  if (servImagenUrlInput) {
+    servImagenUrlInput.value = "";
+    servImagenUrlInput.placeholder = "Ej. images/servicio-laminado-cejas.svg o https://...";
+  }
+  if (servImagenFileInput) servImagenFileInput.value = "";
+  updateServiceImagePreview("");
 }
 
 btnCancelEdit.addEventListener("click", resetServiceForm);
@@ -628,21 +734,26 @@ async function loadAdminServicios() {
     ? cloudServices
     : DEFAULT_SERVICES.map(s => ({ ...s, inCloud: false }));
 
-  listEl.innerHTML = servicesToDisplay.map((s, idx) => `
-    <div class="reserva-item">
-      <div>
-        <span class="badge-estado ${s.activo ? "badge-confirmada" : "badge-expirada"}">
-          ${s.activo ? "Activo" : "Oculto"}
-        </span>
-        <span style="font-size: 0.78rem; color: var(--text-muted); margin-left: 6px; font-family: monospace;">
-          ID: ${escapeHtml(s.id)}
-        </span>
-        <div style="margin-top: 6px;">
-          <strong>${escapeHtml(s.nombre)}</strong>
+  listEl.innerHTML = servicesToDisplay.map((s, idx) => {
+    const thumbUrl = resolveServiceImage(s, DEFAULT_SERVICES);
+    return `
+    <div class="reserva-item" style="align-items: center;">
+      <div style="display: flex; align-items: center; gap: 14px; flex: 1; min-width: 240px;">
+        <img class="service-thumb" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(s.nombre)}" loading="lazy" decoding="async" />
+        <div>
+          <span class="badge-estado ${s.activo ? "badge-confirmada" : "badge-expirada"}">
+            ${s.activo ? "Activo" : "Oculto"}
+          </span>
+          <span style="font-size: 0.78rem; color: var(--text-muted); margin-left: 6px; font-family: monospace;">
+            ID: ${escapeHtml(s.id)}
+          </span>
+          <div style="margin-top: 6px;">
+            <strong>${escapeHtml(s.nombre)}</strong>
+          </div>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+            ${escapeHtml(s.descripcion)} • <strong>${escapeHtml(s.duracionMin)} min</strong> • <strong>$${Number(s.precio).toFixed(2)}</strong>
+          </p>
         </div>
-        <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
-          ${escapeHtml(s.descripcion)} • <strong>${escapeHtml(s.duracionMin)} min</strong> • <strong>$${Number(s.precio).toFixed(2)}</strong>
-        </p>
       </div>
       <div class="admin-actions">
         <button type="button" class="btn btn-soft btn-sm" data-serv-action="edit" data-serv-idx="${idx}">Editar</button>
@@ -656,7 +767,8 @@ async function loadAdminServicios() {
         ` : ""}
       </div>
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   listEl.querySelectorAll("button[data-serv-action]").forEach(btn => {
     const s = servicesToDisplay[Number(btn.dataset.servIdx)];
@@ -668,7 +780,8 @@ async function loadAdminServicios() {
         categoria: s.categoria || "pestanas",
         duracionMin: s.duracionMin,
         precio: s.precio,
-        descripcion: s.descripcion
+        descripcion: s.descripcion,
+        imagenUrl: s.imagenUrl || ""
       }));
     } else if (btn.dataset.servAction === "toggle") {
       btn.addEventListener("click", () => window.toggleServicio(s.id, !s.activo, s.nombre));
@@ -685,6 +798,19 @@ window.editarServicio = s => {
   document.getElementById("serv-duracion").value = s.duracionMin;
   document.getElementById("serv-precio").value = s.precio;
   document.getElementById("serv-desc").value = s.descripcion;
+  pendingImageDataUrl = "";
+  if (servImagenFileInput) servImagenFileInput.value = "";
+  const existingImg = isSafeImageUrl(s.imagenUrl);
+  if (existingImg.startsWith("data:image/")) {
+    pendingImageDataUrl = existingImg;
+    servImagenUrlInput.value = "";
+    servImagenUrlInput.placeholder = "Foto guardada previamente (optimizada)";
+    updateServiceImagePreview(existingImg);
+  } else {
+    servImagenUrlInput.value = existingImg;
+    servImagenUrlInput.placeholder = "Ej. images/servicio-laminado-cejas.svg o https://...";
+    updateServiceImagePreview(existingImg || resolveServiceImage(s, DEFAULT_SERVICES));
+  }
   document.getElementById("btn-save-serv").textContent = "Actualizar servicio";
   btnCancelEdit.style.display = "inline-flex";
   formServ.scrollIntoView({ behavior: "smooth" });

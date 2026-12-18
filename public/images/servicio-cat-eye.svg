@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF8F3"/>
+      <stop offset="100%" stop-color="#F8D4E4"/>
+    </linearGradient>
+    <radialGradient id="softGlow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#F8D4E4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#cardBg)"/>
+  <circle cx="400" cy="285" r="245" fill="url(#softGlow)"/>
+  <circle cx="690" cy="110" r="120" fill="#DB2777" opacity="0.09"/>
+  <circle cx="110" cy="500" r="130" fill="#DB2777" opacity="0.08"/>
+  
+      <g fill="none" stroke-linecap="round">
+        <path d="M165 346 Q390 250 625 322 Q410 432 165 346 Z" fill="#FFFFFF" stroke="#301C22" stroke-width="4.2"/>
+        <circle cx="388" cy="336" r="52" fill="#E6A1C0" opacity="0.28" stroke="#301C22" stroke-width="3"/>
+        <circle cx="388" cy="336" r="20" fill="#301C22"/>
+        <circle cx="375" cy="322" r="6" fill="#FFFFFF" opacity="0.9"/>
+        <!-- Short inner -> progressively flaring outer corner -->
+        <path d="M210 326 Q198 296 184 282" stroke="#1F1216" stroke-width="3.2"/>
+        <path d="M256 306 Q248 268 238 248" stroke="#1F1216" stroke-width="3.6"/>
+        <path d="M306 292 Q308 244 306 218" stroke="#1F1216" stroke-width="4"/>
+        <path d="M358 282 Q370 222 380 192" stroke="#1F1216" stroke-width="4.2"/>
+        <path d="M412 278 Q440 206 468 170" stroke="#1F1216" stroke-width="4.6"/>
+        <path d="M466 280 Q518 196 566 150" stroke="#1F1216" stroke-width="5"/>
+        <path d="M518 288 Q592 192 660 140" stroke="#1F1216" stroke-width="5.2"/>
+        <path d="M568 302 Q652 208 728 164" stroke="#1F1216" stroke-width="4.8"/>
+        <path d="M610 318 Q690 250 752 222" stroke="#1F1216" stroke-width="4.2"/>
+      </g>
+    
+  <text x="400" y="528" text-anchor="middle" font-family="'Plus Jakarta Sans', -apple-system, sans-serif" font-size="22" font-weight="600" letter-spacing="4" fill="#6D2842" opacity="0.8">EFECTO CAT-EYE</text>
+</svg>

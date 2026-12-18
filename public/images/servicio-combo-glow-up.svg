@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF4EC"/>
+      <stop offset="100%" stop-color="#F6CBE1"/>
+    </linearGradient>
+    <radialGradient id="softGlow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#F6CBE1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#cardBg)"/>
+  <circle cx="400" cy="285" r="245" fill="url(#softGlow)"/>
+  <circle cx="690" cy="110" r="120" fill="#9D174D" opacity="0.09"/>
+  <circle cx="110" cy="500" r="130" fill="#9D174D" opacity="0.08"/>
+  
+      <g fill="none" stroke-linecap="round">
+        <!-- Feathered laminated brow -->
+        <path d="M180 215 C195 170, 214 146, 240 132 M235 198 C256 150, 282 128, 314 116 M298 186 C324 140, 354 120, 390 112 M366 180 C396 138, 430 124, 468 122 M438 182 C472 146, 510 138, 548 142 M512 192 C548 164, 584 162, 622 174" stroke="#3B2123" stroke-width="4.8"/>
+        <!-- Full glam wispy lash extensions -->
+        <path d="M178 368 Q400 250 622 368 Q400 456 178 368 Z" fill="#FFFFFF" stroke="#26141A" stroke-width="4.2"/>
+        <circle cx="400" cy="360" r="48" fill="#DB2777" opacity="0.24" stroke="#26141A" stroke-width="3"/>
+        <circle cx="400" cy="360" r="19" fill="#26141A"/>
+        <g stroke="#1C0E13" stroke-width="4">
+          <path d="M228 340 Q198 282 172 248 M228 340 Q212 276 202 238"/>
+          <path d="M294 312 Q272 240 252 196 M294 312 Q288 232 284 190"/>
+          <path d="M366 296 Q358 214 352 172 M366 296 Q378 216 388 176"/>
+          <path d="M438 296 Q444 216 452 174 M438 296 Q468 222 492 184"/>
+          <path d="M510 312 Q536 242 562 204 M510 312 Q554 252 590 218"/>
+          <path d="M572 340 Q616 286 654 258"/>
+        </g>
+        <!-- Glow sparkles -->
+        <path d="M675 130 L682 152 L704 159 L682 166 L675 188 L668 166 L646 159 L668 152 Z" fill="#DB2777" opacity="0.8"/>
+        <path d="M135 280 L140 296 L156 301 L140 306 L135 322 L130 306 L114 301 L130 296 Z" fill="#BE185D" opacity="0.62"/>
+      </g>
+    
+  <text x="400" y="528" text-anchor="middle" font-family="'Plus Jakarta Sans', -apple-system, sans-serif" font-size="22" font-weight="600" letter-spacing="4" fill="#6D2842" opacity="0.8">EXTENSIONES + LAMINADO</text>
+</svg>

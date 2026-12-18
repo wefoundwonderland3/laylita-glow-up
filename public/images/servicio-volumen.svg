@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF6EE"/>
+      <stop offset="100%" stop-color="#F5CFE0"/>
+    </linearGradient>
+    <radialGradient id="softGlow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#F5CFE0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#cardBg)"/>
+  <circle cx="400" cy="285" r="245" fill="url(#softGlow)"/>
+  <circle cx="690" cy="110" r="120" fill="#9D174D" opacity="0.09"/>
+  <circle cx="110" cy="500" r="130" fill="#9D174D" opacity="0.08"/>
+  
+      <g fill="none" stroke-linecap="round">
+        <path d="M165 344 Q400 220 635 344 Q400 446 165 344 Z" fill="#FFFFFF" stroke="#26141A" stroke-width="4.5"/>
+        <circle cx="400" cy="340" r="54" fill="#DB2777" opacity="0.22" stroke="#26141A" stroke-width="3"/>
+        <circle cx="400" cy="340" r="22" fill="#26141A"/>
+        <circle cx="384" cy="326" r="7" fill="#FFFFFF" opacity="0.9"/>
+        <!-- Lush dense multi-fiber volume fans -->
+        <g stroke="#1C0E13">
+          <path d="M222 316 Q186 244 150 206 M222 316 Q198 232 184 188 M222 316 Q216 238 208 196" stroke-width="3.8"/>
+          <path d="M286 286 Q254 196 226 146 M286 286 Q272 188 260 132 M286 286 Q292 192 292 138" stroke-width="4.2"/>
+          <path d="M354 268 Q336 168 318 112 M354 268 Q354 162 356 106 M354 268 Q372 170 388 118" stroke-width="4.4"/>
+          <path d="M424 268 Q418 164 412 108 M424 268 Q438 162 454 108 M424 268 Q458 172 488 122" stroke-width="4.4"/>
+          <path d="M494 282 Q504 180 518 126 M494 282 Q524 184 552 134 M494 282 Q542 196 582 152" stroke-width="4.2"/>
+          <path d="M560 308 Q592 222 628 178 M560 308 Q610 232 656 196 M560 308 Q626 246 680 220" stroke-width="3.8"/>
+        </g>
+      </g>
+    
+  <text x="400" y="528" text-anchor="middle" font-family="'Plus Jakarta Sans', -apple-system, sans-serif" font-size="22" font-weight="600" letter-spacing="4" fill="#6D2842" opacity="0.8">VOLUMEN / HÍBRIDO</text>
+</svg>

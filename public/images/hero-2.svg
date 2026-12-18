@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#120A09"/>
+      <stop offset="55%" stop-color="#351D17"/>
+      <stop offset="100%" stop-color="#0A0605"/>
+    </linearGradient>
+    <radialGradient id="spotGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E6B688" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#E6B688" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#120A09" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="warmBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E6B688" stop-opacity="0.65"/>
+      <stop offset="60%" stop-color="#E6B688" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#120A09" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bgGrad)"/>
+  
+        <circle cx="960" cy="520" r="560" fill="url(#spotGlow)" opacity="0.62"/>
+        <ellipse cx="1480" cy="300" rx="340" ry="180" fill="#D9A46B" opacity="0.09" transform="rotate(-18 1480 300)"/>
+        <g opacity="0.22">
+          <line x1="0" y1="820" x2="1920" y2="160" stroke="#E6B688" stroke-width="2"/>
+          <line x1="0" y1="900" x2="1920" y2="240" stroke="#F4D7B4" stroke-width="1"/>
+        </g>
+        <!-- Macro wispy lash fan sweep -->
+        <g transform="translate(520, 260)" fill="none" stroke-linecap="round">
+          <path d="M40 360 Q440 210 860 360" stroke="#F4D7B4" stroke-width="4" opacity="0.48"/>
+          <path d="M120 330 Q90 230 50 165" stroke="#FCEAD5" stroke-width="2.5" opacity="0.45"/>
+          <path d="M195 304 Q175 180 140 105" stroke="#FCEAD5" stroke-width="2.8" opacity="0.52"/>
+          <path d="M275 284 Q270 145 245 65" stroke="#FCEAD5" stroke-width="3.1" opacity="0.58"/>
+          <path d="M360 272 Q368 125 362 40" stroke="#FCEAD5" stroke-width="3.2" opacity="0.62"/>
+          <path d="M445 268 Q465 120 480 36" stroke="#FCEAD5" stroke-width="3.2" opacity="0.64"/>
+          <path d="M530 273 Q568 130 605 46" stroke="#FCEAD5" stroke-width="3.1" opacity="0.64"/>
+          <path d="M615 286 Q670 155 725 80" stroke="#FCEAD5" stroke-width="3" opacity="0.60"/>
+          <path d="M695 306 Q765 190 830 128" stroke="#FCEAD5" stroke-width="2.8" opacity="0.55"/>
+          <path d="M770 330 Q850 240 915 190" stroke="#FCEAD5" stroke-width="2.4" opacity="0.44"/>
+        </g>
+        
+</svg>

@@ -26,18 +26,47 @@
   </header>
 
   <main>
-    <!-- Hero -->
-    <section class="hero">
-      <div class="container">
-        <span class="hero-badge">Guayaquil, Ecuador • Cejas &amp; Pestañas</span>
-        <h1>Tu mirada, en su versión más <span>suave y natural</span></h1>
-        <p>
-          Agenda tu cita en segundos sin esperar mensajes, descubre qué estilo favorece más a tus ojos con nuestros tests interactivos y prepárate para tu glow up.
+    <!-- Hero Editorial Full-Bleed (Inspirado en campaña cinematográfica + Showreel / Video) -->
+    <section class="hero-editorial" aria-label="Presentación Laylita Glow Up">
+      <div class="hero-media">
+        <!--
+          Cuando tengas tu video propio (MP4 ligero, ideal < 8 MB, 16:9),
+          guárdalo en public/videos/portfolio.mp4 y descomenta este bloque:
+          <video class="hero-video" autoplay muted loop playsinline poster="images/hero-1.svg" preload="metadata">
+            <source src="videos/portfolio.mp4" type="video/mp4" />
+          </video>
+        -->
+        <img class="hero-slide active" src="images/hero-1.svg" alt="Retrato editorial de cejas y pestañas Laylita Glow Up" loading="eager" decoding="async" />
+        <img class="hero-slide" src="images/hero-2.svg" alt="Detalle macro de extensiones de pestañas wispy" loading="lazy" decoding="async" />
+        <img class="hero-slide" src="images/hero-3.svg" alt="Estilizado y laminado de cejas en estudio" loading="lazy" decoding="async" />
+        <img class="hero-slide" src="images/hero-4.svg" alt="Resultado luminoso de curvatura de pestañas" loading="lazy" decoding="async" />
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="hero-editorial-content">
+        <span class="hero-eyebrow">Guayaquil, Ecuador • Cejas &amp; Pestañas</span>
+        <h1>
+          Laylita Glow Up<br />
+          <span>Tu mirada, <strong>suave y natural</strong></span>
+        </h1>
+        <p class="hero-subtitle">
+          Diseños personalizados de cejas y pestañas. Descubre tu estilo ideal con nuestros tests interactivos y agenda tu turno en segundos.
         </p>
-        <div class="hero-actions">
-          <a href="agendar.html" class="btn btn-primary">Reservar mi cita</a>
-          <a href="tests.html" class="btn btn-soft">¿No sabes qué elegir? Haz el test</a>
+        <div class="hero-cta-row">
+          <a href="agendar.html" class="btn-editorial">Agendar cita</a>
+          <a href="tests.html" class="hero-link-secondary">¿No sabes qué elegir? Haz el test →</a>
         </div>
+      </div>
+
+      <span class="hero-reel-caption" aria-hidden="true">Vista rápida • Portfolio</span>
+      <div class="hero-reel-controls" aria-label="Controles del showreel">
+        <div class="hero-reel-dots" id="hero-reel-dots">
+          <button type="button" class="hero-dot active" data-slide="0" aria-label="Ver imagen 1"></button>
+          <button type="button" class="hero-dot" data-slide="1" aria-label="Ver imagen 2"></button>
+          <button type="button" class="hero-dot" data-slide="2" aria-label="Ver imagen 3"></button>
+          <button type="button" class="hero-dot" data-slide="3" aria-label="Ver imagen 4"></button>
+        </div>
+        <button type="button" class="hero-reel-toggle" id="hero-reel-toggle" aria-label="Pausar showreel" aria-pressed="false">Pausa</button>
       </div>
     </section>
 
