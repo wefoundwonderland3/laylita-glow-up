@@ -484,3 +484,26 @@ h1, h2, h3, .brand-title {
     padding: 36px 0 24px;
   }
 }
+
+/* Imagen horizontal en cada card de servicios */
+.card-img-wrap {
+  width: calc(100% + 48px); /* sangrado hasta los bordes de la card */
+  margin: -24px -24px 16px -24px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--bg-blush);
+}
+
+.card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.card:hover .card-img {
+  transform: scale(1.04);
+}

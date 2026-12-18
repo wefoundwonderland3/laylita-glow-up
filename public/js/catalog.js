@@ -52,8 +52,19 @@ function renderServices(filter = "todos") {
   grid.innerHTML = filtered.map(service => {
     const cat = inferCategory(service);
     const catLabel = getCategoryLabel(cat);
+    const imgPath = `assets/servicios/${encodeURIComponent(service.id)}.jpg`;
+
     return `
       <article class="card">
+        <div class="card-img-wrap">
+          <img
+            src="${imgPath}"
+            alt="${escapeHtml(service.nombre)}"
+            class="card-img"
+            loading="lazy"
+            onerror="this.parentElement.style.display='none'"
+          />
+        </div>
         <div>
           <span class="card-tag">${escapeHtml(catLabel)}</span>
           <h3>${escapeHtml(service.nombre)}</h3>
