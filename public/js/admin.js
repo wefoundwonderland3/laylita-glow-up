@@ -536,6 +536,7 @@ formServ.addEventListener("submit", async e => {
   const duracionMin = Number(document.getElementById("serv-duracion").value);
   const precio = Number(document.getElementById("serv-precio").value);
   const descripcion = document.getElementById("serv-desc").value.trim();
+  const imagenUrl = document.getElementById("serv-imagen")?.value.trim() || "";
 
   if (!nombre || !descripcion) {
     showServiceFeedback("⚠️ Completa el nombre y la descripción del servicio.", true);
@@ -556,6 +557,7 @@ formServ.addEventListener("submit", async e => {
     duracionMin,
     precio,
     descripcion,
+    imagenUrl,
     activo: true
   };
 
@@ -601,6 +603,8 @@ formServ.addEventListener("submit", async e => {
 function resetServiceForm() {
   formServ.reset();
   document.getElementById("serv-id").value = "";
+  const imgInput = document.getElementById("serv-imagen");
+  if (imgInput) imgInput.value = "";
   document.getElementById("btn-save-serv").textContent = "Guardar servicio";
   btnCancelEdit.style.display = "none";
 }
@@ -668,7 +672,8 @@ async function loadAdminServicios() {
         categoria: s.categoria || "pestanas",
         duracionMin: s.duracionMin,
         precio: s.precio,
-        descripcion: s.descripcion
+        descripcion: s.descripcion,
+        imagenUrl: s.imagenUrl || ""
       }));
     } else if (btn.dataset.servAction === "toggle") {
       btn.addEventListener("click", () => window.toggleServicio(s.id, !s.activo, s.nombre));
@@ -685,6 +690,8 @@ window.editarServicio = s => {
   document.getElementById("serv-duracion").value = s.duracionMin;
   document.getElementById("serv-precio").value = s.precio;
   document.getElementById("serv-desc").value = s.descripcion;
+  const imgInput = document.getElementById("serv-imagen");
+  if (imgInput) imgInput.value = s.imagenUrl || "";
   document.getElementById("btn-save-serv").textContent = "Actualizar servicio";
   btnCancelEdit.style.display = "inline-flex";
   formServ.scrollIntoView({ behavior: "smooth" });
