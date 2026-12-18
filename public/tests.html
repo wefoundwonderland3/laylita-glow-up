@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <style>
     .test-wrapper {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
     }
     .tabs-switch {
@@ -81,6 +81,43 @@
     .option-card span {
       font-size: 0.82rem;
       color: var(--text-muted);
+    }
+    /* Estilos para las tarjetas con silueta de ojo */
+    .eye-svg-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #FFFFFF;
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border-soft);
+    }
+    .photo-match-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-cream);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      color: var(--text-dark);
+    }
+    .photo-match-btn:hover {
+      border-color: var(--accent-pink);
+      background: var(--bg-blush);
+    }
+    .photo-match-btn svg {
+      flex-shrink: 0;
+      background: #FFFFFF;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      padding: 2px;
     }
     .result-box {
       background: #FFFFFF;
@@ -204,14 +241,14 @@
       <!-- TEST 2: Diseño de Pestañas Postizas (RF-07) -->
       <section id="panel-test2" style="display: none;">
 
-        <!-- Guía visual con foto local para detectar el tipo de párpado -->
-        <div class="card" style="background: rgba(255,255,255,0.92); margin-bottom: 22px; border: 1.5px dashed var(--accent-pink);">
+        <!-- Guía visual amable con foto local y siluetas SVG -->
+        <div class="card" style="background: rgba(255,255,255,0.94); margin-bottom: 22px; border: 1.5px dashed var(--accent-pink);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
             <div>
               <span class="card-tag">Paso opcional • Te ayudamos a elegir</span>
               <h3 style="font-size: 1.28rem; margin-top: 4px;">¿No sabes qué tipo de párpado tienes? 💕</h3>
               <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 4px;">
-                ¡No pasa nada! Sube una foto frontal de tus ojos con buena luz y compárala aquí mismo para descubrirlo en segundos. <strong>Tu foto es 100 % privada</strong> y solo se ve en tu pantalla.
+                ¡No pasa nada! Sube una foto de frente mirando a la cámara con los ojos abiertos y compárala con estos dibujos. <strong>Tu foto es 100 % privada</strong> y solo se ve en tu pantalla.
               </p>
             </div>
             <label for="input-eye-photo" class="btn btn-soft btn-sm" style="cursor: pointer;">
@@ -221,29 +258,65 @@
           </div>
 
           <div id="photo-preview-area" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-soft);">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start;">
               <div style="text-align: center;">
-                <img id="eye-photo-preview" src="" alt="Vista previa de tu mirada" style="width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; border: 2px solid var(--border-soft);" />
+                <img id="eye-photo-preview" src="" alt="Vista previa de tu mirada" style="width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; border: 2px solid var(--border-soft);" />
                 <button type="button" id="btn-remove-photo" class="btn btn-soft btn-sm" style="margin-top: 8px; width: 100%;">
                   Cambiar o quitar foto
                 </button>
               </div>
               <div>
-                <p style="font-size: 0.9rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-pink);">
-                  Mira tu foto y toca el que más se parezca a tus ojos:
+                <p style="font-size: 0.9rem; font-weight: 700; margin-bottom: 10px; color: var(--accent-pink);">
+                  Compara tu foto y toca la silueta que más se parezca:
                 </p>
                 <div style="display: grid; gap: 8px;">
-                  <button type="button" class="btn btn-soft btn-sm photo-match-btn" data-forma="almendrado" style="justify-content: flex-start; text-align: left;">
-                    <strong>Almendrado:</strong> Esquinas ligeramente elevadas y párpado visible.
+                  <button type="button" class="photo-match-btn" data-forma="almendrado">
+                    <svg width="68" height="38" viewBox="0 0 80 44" fill="none" aria-hidden="true">
+                      <path d="M8 22C18 10 62 10 72 22C62 34 18 34 8 22Z" stroke="#3B2F2F" stroke-width="2.2" fill="#FFF7F9"/>
+                      <circle cx="40" cy="22" r="8.5" fill="#DB2777" opacity="0.22" stroke="#3B2F2F" stroke-width="1.8"/>
+                      <circle cx="40" cy="22" r="3.6" fill="#3B2F2F"/>
+                    </svg>
+                    <div>
+                      <strong style="font-size: 0.9rem; display: block;">Almendrado</strong>
+                      <span style="font-size: 0.79rem; color: var(--text-muted);">Forma de almendra equilibrada; las puntas miran un poquito hacia arriba.</span>
+                    </div>
                   </button>
-                  <button type="button" class="btn btn-soft btn-sm photo-match-btn" data-forma="redondo" style="justify-content: flex-start; text-align: left;">
-                    <strong>Redondo:</strong> Se ve lo blanco alrededor del iris al mirar al frente.
+
+                  <button type="button" class="photo-match-btn" data-forma="redondo">
+                    <svg width="68" height="38" viewBox="0 0 80 44" fill="none" aria-hidden="true">
+                      <path d="M12 22C20 6 60 6 68 22C60 38 20 38 12 22Z" stroke="#3B2F2F" stroke-width="2.2" fill="#FFF7F9"/>
+                      <circle cx="40" cy="22" r="9.5" fill="#DB2777" opacity="0.22" stroke="#3B2F2F" stroke-width="1.8"/>
+                      <circle cx="40" cy="22" r="3.6" fill="#3B2F2F"/>
+                    </svg>
+                    <div>
+                      <strong style="font-size: 0.9rem; display: block;">Redondo</strong>
+                      <span style="font-size: 0.79rem; color: var(--text-muted);">Se ven grandes y abiertos; se nota un poco lo blanco arriba o abajo del color del ojo.</span>
+                    </div>
                   </button>
-                  <button type="button" class="btn btn-soft btn-sm photo-match-btn" data-forma="encapotado" style="justify-content: flex-start; text-align: left;">
-                    <strong>Encapotado:</strong> El pliegue superior cubre parte del párpado móvil.
+
+                  <button type="button" class="photo-match-btn" data-forma="encapotado">
+                    <svg width="68" height="38" viewBox="0 0 80 44" fill="none" aria-hidden="true">
+                      <path d="M10 15C24 22 56 22 70 15" stroke="#DB2777" stroke-width="2.4" stroke-linecap="round"/>
+                      <path d="M10 24C20 15 60 15 70 24C60 33 20 33 10 24Z" stroke="#3B2F2F" stroke-width="2.2" fill="#FFF7F9"/>
+                      <circle cx="40" cy="24" r="7" fill="#DB2777" opacity="0.22" stroke="#3B2F2F" stroke-width="1.8"/>
+                      <circle cx="40" cy="24" r="3.2" fill="#3B2F2F"/>
+                    </svg>
+                    <div>
+                      <strong style="font-size: 0.9rem; display: block;">Encapotado</strong>
+                      <span style="font-size: 0.79rem; color: var(--text-muted);">La piel de arriba (la línea rosada) baja un poco y tapa parte del párpado al mirar al frente.</span>
+                    </div>
                   </button>
-                  <button type="button" class="btn btn-soft btn-sm photo-match-btn" data-forma="rasgado" style="justify-content: flex-start; text-align: left;">
-                    <strong>Rasgado:</strong> Forma estrecha y alargada horizontalmente.
+
+                  <button type="button" class="photo-match-btn" data-forma="rasgado">
+                    <svg width="68" height="38" viewBox="0 0 80 44" fill="none" aria-hidden="true">
+                      <path d="M5 24C19 15 61 13 75 18C62 29 20 31 5 24Z" stroke="#3B2F2F" stroke-width="2.2" fill="#FFF7F9"/>
+                      <circle cx="40" cy="21.5" r="7" fill="#DB2777" opacity="0.22" stroke="#3B2F2F" stroke-width="1.8"/>
+                      <circle cx="40" cy="21.5" r="3.2" fill="#3B2F2F"/>
+                    </svg>
+                    <div>
+                      <strong style="font-size: 0.9rem; display: block;">Rasgado / Alargado</strong>
+                      <span style="font-size: 0.79rem; color: var(--text-muted);">Son más largos a lo ancho y más estrechitos, como una sonrisa de lado.</span>
+                    </div>
                   </button>
                 </div>
                 <p id="photo-match-confirm" style="display: none; font-size: 0.85rem; color: #166534; font-weight: 600; margin-top: 10px;"></p>
@@ -253,23 +326,55 @@
         </div>
 
         <div class="question-block">
-          <p class="question-title">1. ¿Cómo describirías la forma de tus ojos?</p>
+          <p class="question-title">1. ¿Cuál de estos dibujos se parece más a tus ojos?</p>
           <div class="options-grid" data-q="formaOjo">
             <button type="button" class="option-card" data-val="almendrado">
+              <div class="eye-svg-wrap">
+                <svg width="78" height="40" viewBox="0 0 80 44" fill="none" aria-hidden="true">
+                  <path d="M8 22C18 10 62 10 72 22C62 34 18 34 8 22Z" stroke="#3B2F2F" stroke-width="2.2" fill="#FFF7F9"/>
+                  <circle cx="40" cy="22" r="8.5" fill="#DB2777" opacity="0.22" stroke="#3B2F2F" stroke-width="1.8"/>
+                  <circle cx="40" cy="22" r="3.6" fill="#3B2F2F"/>
+                </svg>
+              </div>
               <strong>Almendrados</strong>
-              <span>Proporcionados y ligeramente afilados en los extremos.</span>
+              <span>Forma de almendra pareja; las puntitas se elevan un poco.</span>
             </button>
+
             <button type="button" class="option-card" data-val="redondo">
+              <div class="eye-svg-wrap">
+                <svg width="78" height="40" viewBox="0 0 80 44" fill="none" aria-hidden="true">
+                  <path d="M12 22C20 6 60 6 68 22C60 38 20 38 12 22Z" stroke="#3B2F2F" stroke-width="2.2" fill="#FFF7F9"/>
+                  <circle cx="40" cy="22" r="9.5" fill="#DB2777" opacity="0.22" stroke="#3B2F2F" stroke-width="1.8"/>
+                  <circle cx="40" cy="22" r="3.6" fill="#3B2F2F"/>
+                </svg>
+              </div>
               <strong>Redondos</strong>
-              <span>Se nota amplitud en el centro del iris.</span>
+              <span>Ojos amplios; se ve lo blanco arriba o abajo del iris.</span>
             </button>
+
             <button type="button" class="option-card" data-val="rasgado">
+              <div class="eye-svg-wrap">
+                <svg width="78" height="40" viewBox="0 0 80 44" fill="none" aria-hidden="true">
+                  <path d="M5 24C19 15 61 13 75 18C62 29 20 31 5 24Z" stroke="#3B2F2F" stroke-width="2.2" fill="#FFF7F9"/>
+                  <circle cx="40" cy="21.5" r="7" fill="#DB2777" opacity="0.22" stroke="#3B2F2F" stroke-width="1.8"/>
+                  <circle cx="40" cy="21.5" r="3.2" fill="#3B2F2F"/>
+                </svg>
+              </div>
               <strong>Rasgados / Alargados</strong>
-              <span>Mayor longitud horizontal y comisuras marcadas.</span>
+              <span>Más largos hacia los lados y más estrechitos.</span>
             </button>
+
             <button type="button" class="option-card" data-val="encapotado">
+              <div class="eye-svg-wrap">
+                <svg width="78" height="40" viewBox="0 0 80 44" fill="none" aria-hidden="true">
+                  <path d="M10 15C24 22 56 22 70 15" stroke="#DB2777" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M10 24C20 15 60 15 70 24C60 33 20 33 10 24Z" stroke="#3B2F2F" stroke-width="2.2" fill="#FFF7F9"/>
+                  <circle cx="40" cy="24" r="7" fill="#DB2777" opacity="0.22" stroke="#3B2F2F" stroke-width="1.8"/>
+                  <circle cx="40" cy="24" r="3.2" fill="#3B2F2F"/>
+                </svg>
+              </div>
               <strong>Párpado encapotado</strong>
-              <span>El pliegue superior cubre parte del párpado móvil.</span>
+              <span>El pliegue de arriba cae un poquito y casi toca tus pestañas.</span>
             </button>
           </div>
         </div>
