@@ -251,11 +251,48 @@ h1, h2, h3, .brand-title {
   border-color: var(--accent-pink);
 }
 
-/* Grid de tarjetas de servicios */
+/* Carrusel horizontal deslizable de servicios */
 .services-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 6px 4px 18px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.services-grid .card {
+  flex: 0 0 310px;
+  scroll-snap-align: start;
+}
+
+/* Barra de scroll sutil y minimalista */
+.services-grid::-webkit-scrollbar {
+  height: 7px;
+}
+
+.services-grid::-webkit-scrollbar-track {
+  background: rgba(219, 39, 119, 0.08);
+  border-radius: 999px;
+}
+
+.services-grid::-webkit-scrollbar-thumb {
+  background: rgba(219, 39, 119, 0.35);
+  border-radius: 999px;
+}
+
+.services-grid::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-pink);
+}
+
+/* En móvil, mostrar una tarjeta casi completa + asomo de la siguiente */
+@media (max-width: 768px) {
+  .services-grid .card {
+    flex: 0 0 84%;
+  }
 }
 
 .card {
