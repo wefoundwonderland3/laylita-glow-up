@@ -481,3 +481,12 @@ h1, h2, h3, .brand-title {
     padding: 36px 0 24px;
   }
 }
+
+/* Fix definitivo para el botón Agendar cita en el navbar */
+header.navbar .nav-links a.btn.btn-primary,
+header.navbar .nav-links a.btn.btn-primary:link,
+header.navbar .nav-links a.btn.btn-primary:visited,
+header.navbar .nav-links a.btn.btn-primary:hover,
+header.navbar .nav-links a.btn.btn-primary:active {
+  color: #FFFFFF !important;
+}
