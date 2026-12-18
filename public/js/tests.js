@@ -311,3 +311,54 @@ document.getElementById("btn-eval-test2").addEventListener("click", () => {
   box.classList.add("visible");
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
+
+// ==========================================
+// ANÁLISIS VISUAL LOCAL CON FOTO (TEST 2)
+// ==========================================
+const inputEyePhoto = document.getElementById("input-eye-photo");
+const photoPreviewArea = document.getElementById("photo-preview-area");
+const eyePhotoPreview = document.getElementById("eye-photo-preview");
+const btnRemovePhoto = document.getElementById("btn-remove-photo");
+const photoMatchConfirm = document.getElementById("photo-match-confirm");
+
+if (inputEyePhoto) {
+  inputEyePhoto.addEventListener("change", e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+      eyePhotoPreview.src = ev.target.result;
+      photoPreviewArea.style.display = "block";
+      photoMatchConfirm.style.display = "none";
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+if (btnRemovePhoto) {
+  btnRemovePhoto.addEventListener("click", () => {
+    inputEyePhoto.value = "";
+    eyePhotoPreview.src = "";
+    photoPreviewArea.style.display = "none";
+    photoMatchConfirm.style.display = "none";
+  });
+}
+
+// Al elegir el tipo de párpado comparando con la foto, se autoselecciona en la Pregunta 1 del Test 2
+document.querySelectorAll(".photo-match-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const forma = btn.dataset.forma;
+    answersTest2.formaOjo = forma;
+
+    // Resaltar visualmente la tarjeta correspondiente en la Pregunta 1
+    const q1Cards = panelTest2.querySelectorAll('.options-grid[data-q="formaOjo"] .option-card');
+    q1Cards.forEach(card => {
+      card.classList.toggle("selected", card.dataset.val === forma);
+    });
+
+    // Feedback visual inmediato
+    photoMatchConfirm.textContent = `✅ ¡Listo! Seleccionamos "${forma}" en la Pregunta 1. Ahora elige el efecto y volumen abajo.`;
+    photoMatchConfirm.style.display = "block";
+  });
+});
