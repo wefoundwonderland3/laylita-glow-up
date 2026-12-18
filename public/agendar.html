@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agendar Cita | Laylita Glow Up</title>
+  <meta name="description" content="Agenda tu cita de cejas o pestañas en Guayaquil eligiendo servicio, fecha y horario disponible en bloques de 15 minutos." />
   <link rel="stylesheet" href="css/styles.css" />
   <style>
     .booking-wrapper {
@@ -172,7 +173,7 @@
         <a href="index.html#servicios">Servicios</a>
         <a href="tests.html">Tests Glow</a>
         <a href="index.html#about">Sobre mí</a>
-        <a href="agendar.html" class="btn btn-primary btn-sm">Agendar cita</a>
+        <a href="agendar.html" class="btn btn-primary btn-sm" aria-current="page">Agendar cita</a>
       </nav>
     </div>
   </header>
@@ -226,8 +227,8 @@
           </div>
 
           <div class="form-group">
-            <label>Horarios disponibles (bloques de 15 min)</label>
-            <div id="slots-container" class="slots-grid">
+            <span style="display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 8px; color: var(--text-dark);">Horarios disponibles (bloques de 15 min)</span>
+            <div id="slots-container" class="slots-grid" role="group" aria-label="Horarios disponibles">
               <p style="color: var(--text-muted); font-size: 0.9rem;">Selecciona una fecha para ver horarios libres.</p>
             </div>
           </div>
@@ -250,17 +251,21 @@
           <form id="booking-form">
             <div class="form-group">
               <label for="input-nombre">Nombre y apellido *</label>
-              <input type="text" id="input-nombre" class="form-control" placeholder="Ej. Camila Mendoza" required minlength="3" />
+              <input type="text" id="input-nombre" class="form-control" placeholder="Ej. Camila Mendoza" required minlength="3" maxlength="120" autocomplete="name" />
             </div>
 
             <div class="form-group">
               <label for="input-telefono">Número de WhatsApp (Ecuador) *</label>
-              <input type="tel" id="input-telefono" class="form-control" placeholder="Ej. 0991234567" required pattern="[0-9+\s]{9,15}" />
+              <input type="tel" id="input-telefono" class="form-control" placeholder="Ej. 0991234567" required pattern="[0-9+\s\-]{9,20}" maxlength="20" autocomplete="tel" />
             </div>
 
             <div class="form-group">
               <label for="input-correo">Correo electrónico *</label>
-              <input type="email" id="input-correo" class="form-control" placeholder="Ej. camila@gmail.com" required />
+              <input type="email" id="input-correo" class="form-control" placeholder="Ej. camila@gmail.com" required maxlength="120" autocomplete="email" />
+            </div>
+
+            <div class="info-alert" style="margin-bottom: 16px;">
+              <strong>Privacidad:</strong> Tus datos (nombre, teléfono y correo) se utilizan únicamente para gestionar y confirmar tu cita en Laylita Glow Up. No se publican ni comparten con terceros.
             </div>
 
             <div class="step-actions">

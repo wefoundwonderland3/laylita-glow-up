@@ -5,9 +5,9 @@ Plataforma web responsiva desarrollada como Proyecto de Grado (Bachillerato Téc
 ## Características Principales
 
 * **Catálogo Dinámico (`MOD-01`):** Visualización pública de tratamientos activos con filtrado por categoría, duración en múltiplos de 15 minutos, tarifa en USD y sección profesional *About Me*.
-* **Tests de Orientación Estética (`MOD-02`):** Dos árboles de decisión determinísticos en JavaScript (Test 1 de selección de servicio y Test 2 de diseño y curvatura de pestañas postizas) con aviso de valoración presencial y preselección directa en agenda.
+* **Tests de Orientación Estética (`MOD-02`):** Dos árboles de decisión determinísticos en JavaScript (Test 1 de selección de servicio y Test 2 de diseño y curvatura de pestañas postizas, con guía visual local y privada para comparar la forma del ojo), aviso de valoración presencial y preselección directa en agenda.
 * **Agendamiento Atómico sin Solapamientos (`MOD-03`):** Discretización de la jornada en bloques de 15 minutos con IDs deterministas (`YYYY-MM-DD_HHMM`) y transacciones atómicas (`runTransaction`) en Cloud Firestore que evitan cruces de horario entre servicios de distinta duración.
-* **Integración con WhatsApp (`MOD-04`):** Generación de comprobante con código único (`LGU-XXX`) y enlace `wa.me` prellenado.
+* **Integración con WhatsApp (`MOD-04`):** Generación de comprobante con código único (`LGU-123A`) y enlace `wa.me` prellenado.
 * **Panel Administrativo Protegido (`MOD-05`):** Acceso restringido mediante Firebase Authentication (validación estricta de `UID`), depuración automática de solicitudes expiradas, confirmación/cancelación de citas, bloqueos manuales de horarios y gestión del catálogo.
 
 ## Arquitectura y Stack Tecnológico
@@ -32,10 +32,12 @@ laylita-glow-up/
 │   │   └── styles.css      # Sistema de diseño pastel responsivo
 │   └── js/
 │       ├── firebase-config.js
+│       ├── default-services.js # Catálogo base de respaldo y seed inicial
 │       ├── catalog.js
 │       ├── tests.js
 │       ├── booking.js
 │       └── admin.js
+├── index.html              # Redirección local/GitHub Pages hacia public/index.html
 ├── firestore.rules         # Reglas de seguridad con validación V1-V7
-├── firebase.json           # Configuración de Hosting y Firestore
+├── firebase.json           # Configuración de Hosting, headers y Firestore
 └── README.md

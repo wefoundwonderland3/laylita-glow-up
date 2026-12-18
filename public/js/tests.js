@@ -1,4 +1,4 @@
-import { db } from "./firebase-config.js";
+import { db, escapeHtml } from "./firebase-config.js";
 import { DEFAULT_SERVICES } from "./default-services.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -16,6 +16,13 @@ async function syncServices() {
     const snap = await getDocs(q);
     if (!snap.empty) {
       liveServices = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (carriedComboService) {
+        const refreshed = liveServices.find(s => s.id === carriedComboService.id);
+        if (refreshed) {
+          carriedComboService = refreshed;
+          renderComboContextBanner();
+        }
+      }
     }
   } catch (_) {
     // Mantiene respaldo local
@@ -60,7 +67,7 @@ function renderComboContextBanner() {
 
   banner.innerHTML = `
     <span>
-      ✨ Manteniendo tu paquete del Test 1: <strong>${carriedComboService.nombre}</strong> ($${Number(carriedComboService.precio).toFixed(2)} • ${carriedComboService.duracionMin} min). Solo definiremos el estilo de tus pestañas.
+      ✨ Manteniendo tu paquete del Test 1: <strong>${escapeHtml(carriedComboService.nombre)}</strong> ($${Number(carriedComboService.precio).toFixed(2)} • ${escapeHtml(carriedComboService.duracionMin)} min). Solo definiremos el estilo de tus pestañas.
     </span>
     <button type="button" id="btn-clear-combo" class="btn btn-soft btn-sm">Quitar combo</button>
   `;
@@ -72,7 +79,11 @@ function renderComboContextBanner() {
 }
 
 function switchTab(tabName) {
-  tabButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
+  tabButtons.forEach(btn => {
+    const isActive = btn.dataset.tab === tabName;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-pressed", String(isActive));
+  });
   panelTest1.style.display = tabName === "test1" ? "block" : "none";
   panelTest2.style.display = tabName === "test2" ? "block" : "none";
   if (tabName === "test2") {
@@ -102,9 +113,14 @@ function bindOptionSelection(panelEl, stateObj) {
     const qKey = group.dataset.q;
     const cards = group.querySelectorAll(".option-card");
     cards.forEach(card => {
+      card.setAttribute("aria-pressed", "false");
       card.addEventListener("click", () => {
-        cards.forEach(c => c.classList.remove("selected"));
+        cards.forEach(c => {
+          c.classList.remove("selected");
+          c.setAttribute("aria-pressed", "false");
+        });
         card.classList.add("selected");
+        card.setAttribute("aria-pressed", "true");
         stateObj[qKey] = card.dataset.val;
       });
     });
@@ -253,11 +269,11 @@ document.getElementById("btn-eval-test1").addEventListener("click", () => {
 
   box.innerHTML = `
     <span class="card-tag">Servicio Recomendado</span>
-    <h2 style="font-size: 1.9rem; margin: 6px 0 8px;">${service.nombre}</h2>
+    <h2 style="font-size: 1.9rem; margin: 6px 0 8px;">${escapeHtml(service.nombre)}</h2>
     <p style="font-weight: 700; color: var(--accent-pink); margin-bottom: 10px;">
-      ⏱ ${service.duracionMin} min • Tarifa: $${Number(service.precio).toFixed(2)} USD
+      ⏱ ${escapeHtml(service.duracionMin)} min • Tarifa: $${Number(service.precio).toFixed(2)} USD
     </p>
-    <p>${razon}</p>
+    <p>${escapeHtml(razon)}</p>
     <div class="disclaimer-note">
       <strong>Nota importante:</strong> Esta sugerencia es orientativa y no sustituye una evaluación profesional. Antes de iniciar el procedimiento realizamos una revisión presencial de la salud de tu vello o pestaña natural y prueba de sensibilidad.
     </div>
@@ -285,20 +301,20 @@ document.getElementById("btn-eval-test2").addEventListener("click", () => {
   const box = document.getElementById("result-test2");
 
   const notaTexto = isCombo
-    ? `Combo completo (Laminado de Cejas + Extensiones ${diseno}, ${curvatura}, ${estiloDensidad})`
+    ? `${service.nombre} (${diseno}, ${curvatura}, ${estiloDensidad})`
     : `${diseno} (${curvatura})`;
   const notaDiseno = encodeURIComponent(notaTexto);
 
   box.innerHTML = `
     <span class="card-tag">${isCombo ? "Tu Combo Completo + Diseño Sugerido" : "Tu Diseño Sugerido"}</span>
-    <h2 style="font-size: 1.9rem; margin: 6px 0 6px;">${diseno}</h2>
+    <h2 style="font-size: 1.9rem; margin: 6px 0 6px;">${escapeHtml(diseno)}</h2>
     <p style="font-weight: 700; color: var(--accent-pink); margin-bottom: 10px;">
-      ${service.nombre} • ${curvatura} • ${service.duracionMin} min ($${Number(service.precio).toFixed(2)})
+      ${escapeHtml(service.nombre)} • ${escapeHtml(curvatura)} • ${escapeHtml(service.duracionMin)} min ($${Number(service.precio).toFixed(2)})
     </p>
-    <p>${explicacion}</p>
+    <p>${escapeHtml(explicacion)}</p>
     ${isCombo ? `
       <p style="margin-top: 8px; font-size: 0.92rem; color: var(--accent-pink); font-weight: 600;">
-        ✓ Incluye tu Laminado de Cejas con Diseño seleccionado en el Test 1.
+        ✓ Conservamos tu paquete seleccionado en el Test 1: ${escapeHtml(service.nombre)}.
       </p>
     ` : ""}
     <div class="disclaimer-note">
@@ -325,6 +341,19 @@ if (inputEyePhoto) {
   inputEyePhoto.addEventListener("change", e => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Por favor selecciona un archivo de imagen válido (JPG, PNG o WebP).");
+      inputEyePhoto.value = "";
+      return;
+    }
+
+    const maxBytes = 10 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      alert("La imagen supera los 10 MB. Por favor elige una foto más liviana.");
+      inputEyePhoto.value = "";
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = ev => {
@@ -354,7 +383,9 @@ document.querySelectorAll(".photo-match-btn").forEach(btn => {
     // Resaltar visualmente la tarjeta correspondiente en la Pregunta 1
     const q1Cards = panelTest2.querySelectorAll('.options-grid[data-q="formaOjo"] .option-card');
     q1Cards.forEach(card => {
-      card.classList.toggle("selected", card.dataset.val === forma);
+      const isSelected = card.dataset.val === forma;
+      card.classList.toggle("selected", isSelected);
+      card.setAttribute("aria-pressed", String(isSelected));
     });
 
     // Feedback visual inmediato

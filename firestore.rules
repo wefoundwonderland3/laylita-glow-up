@@ -47,6 +47,10 @@ service cloud.firestore {
       let b = request.resource.data;
       let r = getAfter(/databases/$(database)/documents/reservas/$(b.codigoCita)).data;
       return b.keys().hasOnly(['fecha', 'minuto', 'indice', 'estado', 'expiresAt', 'codigoCita'])
+        && b.fecha is string
+        && b.minuto is int
+        && b.codigoCita is string
+        && b.expiresAt is timestamp
         && b.estado == 'pendiente'
         && r.estado == 'pendiente'
         && b.indice is int
@@ -61,24 +65,57 @@ service cloud.firestore {
     }
 
     function bloqueDeReserva(r, i) {
-      return i >= r.bloques.size() ||
-        getAfter(/databases/$(database)/documents/bloques_ocupados/$(r.bloques[i])).data.codigoCita == r.codigo;
+      return i >= r.bloques.size() || (
+        getAfter(/databases/$(database)/documents/bloques_ocupados/$(r.bloques[i])).data.codigoCita == r.codigo
+        && getAfter(/databases/$(database)/documents/bloques_ocupados/$(r.bloques[i])).data.indice == i
+      );
     }
 
     function reservaValida(codigo) {
       let r = request.resource.data;
       let s = get(/databases/$(database)/documents/servicios/$(r.servicioId)).data;
+      let localInicio = r.inicio - duration.value(5, 'h');
       return r.keys().hasOnly([
           'codigo', 'servicioId', 'servicioNombre', 'precio', 'duracionMin',
           'fecha', 'inicio', 'inicioMin', 'bloques',
           'nombre', 'telefono', 'correo', 'estado', 'expiresAt', 'createdAt'
         ])
+        && r.codigo is string
         && r.codigo == codigo
+        && r.codigo.matches('^LGU-[0-9]{3}[A-Z]$')
+        && r.servicioId is string
+        && r.servicioNombre is string
+        && r.servicioNombre == s.nombre
+        && r.precio is number
+        && r.precio == s.precio
+        && r.duracionMin is int
+        && r.duracionMin == s.duracionMin
         && r.estado == 'pendiente'
         && s.activo == true
-        && r.bloques.size() * 15 == s.duracionMin
+        && r.bloques is list
+        && r.bloques.size() >= 1
         && r.bloques.size() <= 8
+        && r.bloques.size() * 15 == s.duracionMin
+        && r.fecha is string
+        && r.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && r.inicio is timestamp
+        && r.inicioMin is int
         && r.inicioMin % 15 == 0
+        && r.inicioMin >= 540
+        && r.inicioMin + r.duracionMin <= 1140
+        && (string(localInicio.year()) + '-' + dos(localInicio.month()) + '-' + dos(localInicio.day())) == r.fecha
+        && (localInicio.hours() * 60 + localInicio.minutes()) == r.inicioMin
+        && r.nombre is string
+        && r.nombre.size() >= 3
+        && r.nombre.size() <= 120
+        && r.telefono is string
+        && r.telefono.size() >= 9
+        && r.telefono.size() <= 20
+        && r.correo is string
+        && r.correo.size() >= 5
+        && r.correo.size() <= 120
+        && r.createdAt is timestamp
+        && r.expiresAt is timestamp
         && r.inicio >= request.time + duration.value(4, 'h')
         && r.expiresAt > request.time
         && r.expiresAt <= r.inicio - duration.value(2, 'h')

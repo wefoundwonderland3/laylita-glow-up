@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Acceso Administración | Laylita Glow Up</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Acceso restringido al panel administrativo de Laylita Glow Up." />
   <link rel="stylesheet" href="css/styles.css" />
   <style>
     .login-box {
@@ -92,16 +94,23 @@
   </main>
 
   <script type="module">
-    import { auth } from "./js/firebase-config.js";
-    import { signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { auth, ADMIN_UID } from "./js/firebase-config.js";
+    import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
     const form = document.getElementById("login-form");
     const errBox = document.getElementById("login-error");
     const btn = document.getElementById("btn-login");
 
-    onAuthStateChanged(auth, user => {
-      if (user) {
+    onAuthStateChanged(auth, async user => {
+      if (!user) return;
+      if (user.uid === ADMIN_UID) {
         window.location.href = "admin.html";
+      } else {
+        await signOut(auth);
+        errBox.textContent = "Esta cuenta no está autorizada para acceder al panel.";
+        errBox.style.display = "block";
+        btn.disabled = false;
+        btn.textContent = "Ingresar al panel";
       }
     });
 
@@ -115,7 +124,11 @@
       const pass = document.getElementById("admin-password").value;
 
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        if (cred.user.uid !== ADMIN_UID) {
+          await signOut(auth);
+          throw new Error("UNAUTHORIZED_UID");
+        }
         window.location.href = "admin.html";
       } catch (err) {
         console.error(err);

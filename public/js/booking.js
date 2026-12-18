@@ -1,4 +1,4 @@
-import { db, BUSINESS_CONFIG } from "./firebase-config.js";
+import { db, BUSINESS_CONFIG, escapeHtml } from "./firebase-config.js";
 import { DEFAULT_SERVICES } from "./default-services.js";
 import {
   collection,
@@ -18,6 +18,9 @@ const state = {
   notaTest: ""
 };
 
+let latestSlotRequestId = 0;
+let currentStep = 1;
+
 const errorBox = document.getElementById("global-error");
 const selectServicio = document.getElementById("select-servicio");
 const servicioPreview = document.getElementById("servicio-preview");
@@ -36,6 +39,7 @@ function clearError() {
 }
 
 function goToStep(stepNumber) {
+  currentStep = stepNumber;
   clearError();
   for (let i = 1; i <= 4; i++) {
     document.getElementById(`step-${i}`).style.display = i === stepNumber ? "block" : "none";
@@ -67,15 +71,20 @@ function buildBlockId(fechaStr, minuteOfDay) {
 }
 
 function buildDateFromLocal(fechaStr, minuteOfDay) {
-  const [year, month, day] = fechaStr.split("-").map(Number);
   const hours = Math.floor(minuteOfDay / 60);
   const mins = minuteOfDay % 60;
-  return new Date(year, month - 1, day, hours, mins, 0, 0);
+  // Zona horaria fija de Guayaquil, Ecuador (UTC-5, sin horario de verano)
+  return new Date(`${fechaStr}T${pad2(hours)}:${pad2(mins)}:00-05:00`);
 }
 
 function getTodayLocalStr() {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const gyeNow = new Date(Date.now() - 5 * 60 * 60 * 1000);
+  return `${gyeNow.getUTCFullYear()}-${pad2(gyeNow.getUTCMonth() + 1)}-${pad2(gyeNow.getUTCDate())}`;
+}
+
+function formatGyeExpiry(dateObj) {
+  const gye = new Date(dateObj.getTime() - 5 * 60 * 60 * 1000);
+  return `${pad2(gye.getUTCHours())}:${pad2(gye.getUTCMinutes())} del ${pad2(gye.getUTCDate())}/${pad2(gye.getUTCMonth() + 1)}`;
 }
 
 function generateBookingCode() {
@@ -88,7 +97,7 @@ function populateServiceSelect() {
   const previousValue = selectServicio.value;
   selectServicio.innerHTML = `<option value="">-- Selecciona un servicio --</option>` +
     state.servicios.map(s =>
-      `<option value="${s.id}">${s.nombre} (${s.duracionMin} min — $${Number(s.precio).toFixed(2)})</option>`
+      `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nombre)} (${escapeHtml(s.duracionMin)} min — $${Number(s.precio).toFixed(2)})</option>`
     ).join("");
   if (previousValue && state.servicios.some(s => s.id === previousValue)) {
     selectServicio.value = previousValue;
@@ -108,13 +117,35 @@ function handleServiceChange() {
   const s = state.selectedService;
   const numBloques = Math.round(s.duracionMin / 15);
   servicioPreview.innerHTML = `
-    <strong>${s.nombre}</strong><br/>
-    <span style="color: var(--text-muted);">${s.descripcion}</span><br/>
+    <strong>${escapeHtml(s.nombre)}</strong><br/>
+    <span style="color: var(--text-muted);">${escapeHtml(s.descripcion)}</span><br/>
     <span style="color: var(--accent-pink); font-weight: 700;">
-      Duración: ${s.duracionMin} min (${numBloques} bloques) • Tarifa: $${Number(s.precio).toFixed(2)} USD
+      Duración: ${escapeHtml(s.duracionMin)} min (${numBloques} bloques) • Tarifa: $${Number(s.precio).toFixed(2)} USD
     </span>
   `;
   servicioPreview.style.display = "block";
+}
+
+function renderSummaryStep2() {
+  const s = state.selectedService;
+  if (!s) return;
+  document.getElementById("summary-step2").innerHTML =
+    `Tratamiento: <strong>${escapeHtml(s.nombre)}</strong> (${escapeHtml(s.duracionMin)} min • $${Number(s.precio).toFixed(2)})` +
+    (state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${escapeHtml(state.notaTest)}</span>` : "");
+}
+
+function findServiceFromParams(paramId, paramSug) {
+  if (paramId) {
+    return state.servicios.find(s => s.id === paramId) || null;
+  }
+  if (paramSug) {
+    const q = paramSug.toLowerCase();
+    return state.servicios.find(s =>
+      String(s.nombre || "").toLowerCase().includes(q) ||
+      String(s.descripcion || "").toLowerCase().includes(q)
+    ) || null;
+  }
+  return null;
 }
 
 async function initBooking() {
@@ -132,33 +163,22 @@ async function initBooking() {
   const isDirect = params.get("direct") === "1";
 
   if (paramNota) {
-    state.notaTest = paramNota;
-    preselectBanner.innerHTML = `✨ Diseño sugerido en tu test: <strong>${paramNota}</strong>`;
+    state.notaTest = paramNota.slice(0, 240);
+    preselectBanner.innerHTML = `✨ Diseño sugerido en tu test: <strong>${escapeHtml(state.notaTest)}</strong>`;
     preselectBanner.style.display = "block";
   }
 
-  let matchedService = null;
-  if (paramId) {
-    matchedService = state.servicios.find(s => s.id === paramId) || null;
-  } else if (paramSug) {
-    matchedService = state.servicios.find(s =>
-      s.nombre.toLowerCase().includes(paramSug.toLowerCase()) ||
-      s.descripcion.toLowerCase().includes(paramSug.toLowerCase())
-    ) || null;
-  }
+  const matchedService = findServiceFromParams(paramId, paramSug);
 
   if (matchedService) {
     selectServicio.value = matchedService.id;
     handleServiceChange();
     if (!paramNota && paramSug) {
-      preselectBanner.innerHTML = `✨ Preseleccionamos <strong>${matchedService.nombre}</strong> según el resultado de tu test.`;
+      preselectBanner.innerHTML = `✨ Preseleccionamos <strong>${escapeHtml(matchedService.nombre)}</strong> según el resultado de tu test.`;
       preselectBanner.style.display = "block";
     }
     if (isDirect && state.selectedService) {
-      const s = state.selectedService;
-      document.getElementById("summary-step2").innerHTML =
-        `Tratamiento elegido: <strong>${s.nombre}</strong> (${s.duracionMin} min • $${Number(s.precio).toFixed(2)})` +
-        (state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${state.notaTest}</span>` : "");
+      renderSummaryStep2();
       goToStep(2);
     }
   }
@@ -168,12 +188,48 @@ async function initBooking() {
     const q = query(collection(db, "servicios"), where("activo", "==", true));
     const snap = await getDocs(q);
     if (!snap.empty) {
+      const prevSelectedId = state.selectedService?.id || null;
+      const prevStartMin = state.selectedStartMin;
+      const prevDuration = state.selectedService?.duracionMin ?? null;
+
       state.servicios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       state.servicios.sort((a, b) => Number(a.precio) - Number(b.precio));
       populateServiceSelect();
-      if (state.selectedService) {
-        selectServicio.value = state.selectedService.id;
-        handleServiceChange();
+
+      if (prevSelectedId) {
+        const refreshed = state.servicios.find(s => s.id === prevSelectedId) || null;
+        if (refreshed) {
+          selectServicio.value = refreshed.id;
+          handleServiceChange();
+          renderSummaryStep2();
+          if (Number(refreshed.duracionMin) === Number(prevDuration) && prevStartMin !== null) {
+            state.selectedStartMin = prevStartMin;
+          } else if (currentStep >= 2 && state.selectedDate) {
+            loadAvailableSlots(state.selectedDate);
+          }
+        } else {
+          state.selectedService = null;
+          state.selectedStartMin = null;
+          servicioPreview.style.display = "none";
+          if (currentStep >= 2 && currentStep < 4) {
+            goToStep(1);
+            showError("El servicio seleccionado ya no está disponible. Por favor elige otro tratamiento.");
+          }
+        }
+      } else if (paramId || paramSug) {
+        const cloudMatch = findServiceFromParams(paramId, paramSug);
+        if (cloudMatch) {
+          selectServicio.value = cloudMatch.id;
+          handleServiceChange();
+          if (!paramNota && paramSug) {
+            preselectBanner.innerHTML = `✨ Preseleccionamos <strong>${escapeHtml(cloudMatch.nombre)}</strong> según el resultado de tu test.`;
+            preselectBanner.style.display = "block";
+          }
+          if (isDirect && currentStep === 1) {
+            renderSummaryStep2();
+            goToStep(2);
+          }
+        }
       }
     }
   } catch (err) {
@@ -188,9 +244,7 @@ document.getElementById("btn-to-step2").addEventListener("click", () => {
     showError("Por favor elige un servicio antes de continuar.");
     return;
   }
-  const s = state.selectedService;
-  document.getElementById("summary-step2").innerHTML =
-    `Tratamiento: <strong>${s.nombre}</strong> (${s.duracionMin} min • $${Number(s.precio).toFixed(2)})`;
+  renderSummaryStep2();
   goToStep(2);
   if (inputFecha.value) {
     loadAvailableSlots(inputFecha.value);
@@ -198,17 +252,23 @@ document.getElementById("btn-to-step2").addEventListener("click", () => {
 });
 
 async function loadAvailableSlots(fechaStr) {
+  const reqId = ++latestSlotRequestId;
   state.selectedDate = fechaStr;
   state.selectedStartMin = null;
   clearError();
 
   if (!fechaStr || !state.selectedService) return;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr) || fechaStr < getTodayLocalStr()) {
+    slotsContainer.innerHTML = `<p style="color: #B91C1C; grid-column: 1/-1;">Selecciona una fecha válida (hoy o posterior).</p>`;
+    return;
+  }
 
   slotsContainer.innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1;">Consultando horarios libres...</p>`;
 
   try {
     const q = query(collection(db, "bloques_ocupados"), where("fecha", "==", fechaStr));
     const snap = await getDocs(q);
+    if (reqId !== latestSlotRequestId) return;
 
     const nowMs = Date.now();
     const occupiedIds = new Set();
@@ -290,10 +350,10 @@ document.getElementById("btn-to-step3").addEventListener("click", () => {
   const horaInicioStr = minutesToReadable(state.selectedStartMin);
   const horaFinStr = minutesToReadable(state.selectedStartMin + s.duracionMin);
 
-  document.getElementById("summary-step3").innerHTML = `
-    <strong>${s.nombre}</strong> ($${Number(s.precio).toFixed(2)})<br/>
-    Fecha: <strong>${state.selectedDate}</strong> • Horario: <strong>${horaInicioStr} – ${horaFinStr}</strong>
-  `;
+  document.getElementById("summary-step3").innerHTML =
+    `<strong>${escapeHtml(s.nombre)}</strong> ($${Number(s.precio).toFixed(2)})<br/>` +
+    `Fecha: <strong>${escapeHtml(state.selectedDate)}</strong> • Horario: <strong>${horaInicioStr} – ${horaFinStr}</strong>` +
+    (state.notaTest ? `<br/><span style="font-size:0.84rem; color:var(--accent-pink);">✨ ${escapeHtml(state.notaTest)}</span>` : "");
   goToStep(3);
 });
 
@@ -307,8 +367,13 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
   const telefono = document.getElementById("input-telefono").value.trim();
   const correo = document.getElementById("input-correo").value.trim();
 
-  if (!nombre || !telefono || !correo) {
-    showError("Completa todos tus datos de contacto.");
+  if (nombre.length < 3 || telefono.length < 9 || correo.length < 5) {
+    showError("Completa todos tus datos de contacto con información válida.");
+    return;
+  }
+
+  if (!state.selectedService || !/^\d{4}-\d{2}-\d{2}$/.test(state.selectedDate) || state.selectedStartMin === null) {
+    showError("Selecciona un servicio, fecha y horario válido antes de confirmar.");
     return;
   }
 
@@ -318,10 +383,14 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
 
   try {
     const s = state.selectedService;
-    const numBloques = Math.round(s.duracionMin / 15);
+    const numBloques = Math.round(Number(s.duracionMin) / 15);
     const fechaStr = state.selectedDate;
     const inicioMin = state.selectedStartMin;
     const startDateObj = buildDateFromLocal(fechaStr, inicioMin);
+
+    if (Number.isNaN(startDateObj.getTime())) {
+      throw new Error("INVALID_DATE");
+    }
 
     const now = new Date();
     if (startDateObj.getTime() < now.getTime() + BUSINESS_CONFIG.anticipacionMinHoras * 3600 * 1000) {
@@ -334,77 +403,95 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
     const expiresAtTs = Timestamp.fromDate(expiresAtDate);
     const inicioTs = Timestamp.fromDate(startDateObj);
 
-    const codigoCita = generateBookingCode();
     const blockIds = [];
     for (let i = 0; i < numBloques; i++) {
       blockIds.push(buildBlockId(fechaStr, inicioMin + i * 15));
     }
-
-    const reservaRef = doc(db, "reservas", codigoCita);
     const blockRefs = blockIds.map(id => doc(db, "bloques_ocupados", id));
 
-    await runTransaction(db, async transaction => {
-      const blockSnaps = [];
-      for (const ref of blockRefs) {
-        blockSnaps.push(await transaction.get(ref));
-      }
+    let codigoCita = "";
+    let saved = false;
 
-      const txNowMs = Date.now();
-      for (const snap of blockSnaps) {
-        if (snap.exists()) {
-          const bData = snap.data();
-          const isExpiredPending =
-            bData.estado === "pendiente" &&
-            bData.expiresAt &&
-            bData.expiresAt.toMillis() <= txNowMs;
+    for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+      codigoCita = generateBookingCode();
+      const reservaRef = doc(db, "reservas", codigoCita);
 
-          if (!isExpiredPending) {
-            throw new Error("SLOT_TAKEN");
+      try {
+        await runTransaction(db, async transaction => {
+          const existingReserva = await transaction.get(reservaRef);
+          if (existingReserva.exists()) {
+            throw new Error("CODE_COLLISION");
           }
-        }
-      }
 
-      blockRefs.forEach((ref, idx) => {
-        transaction.set(ref, {
-          fecha: fechaStr,
-          minuto: inicioMin + idx * 15,
-          indice: idx,
-          estado: "pendiente",
-          expiresAt: expiresAtTs,
-          codigoCita: codigoCita
+          const blockSnaps = [];
+          for (const ref of blockRefs) {
+            blockSnaps.push(await transaction.get(ref));
+          }
+
+          const txNowMs = Date.now();
+          for (const snap of blockSnaps) {
+            if (snap.exists()) {
+              const bData = snap.data();
+              const isExpiredPending =
+                bData.estado === "pendiente" &&
+                bData.expiresAt &&
+                bData.expiresAt.toMillis() <= txNowMs;
+
+              if (!isExpiredPending) {
+                throw new Error("SLOT_TAKEN");
+              }
+            }
+          }
+
+          blockRefs.forEach((ref, idx) => {
+            transaction.set(ref, {
+              fecha: fechaStr,
+              minuto: inicioMin + idx * 15,
+              indice: idx,
+              estado: "pendiente",
+              expiresAt: expiresAtTs,
+              codigoCita: codigoCita
+            });
+          });
+
+          transaction.set(reservaRef, {
+            codigo: codigoCita,
+            servicioId: s.id,
+            servicioNombre: s.nombre,
+            precio: Number(s.precio),
+            duracionMin: Number(s.duracionMin),
+            fecha: fechaStr,
+            inicio: inicioTs,
+            inicioMin: inicioMin,
+            bloques: blockIds,
+            nombre: nombre,
+            telefono: telefono,
+            correo: correo,
+            estado: "pendiente",
+            expiresAt: expiresAtTs,
+            createdAt: Timestamp.fromDate(now)
+          });
         });
-      });
-
-      transaction.set(reservaRef, {
-        codigo: codigoCita,
-        servicioId: s.id,
-        servicioNombre: s.nombre,
-        precio: Number(s.precio),
-        duracionMin: Number(s.duracionMin),
-        fecha: fechaStr,
-        inicio: inicioTs,
-        inicioMin: inicioMin,
-        bloques: blockIds,
-        nombre: nombre,
-        telefono: telefono,
-        correo: correo,
-        estado: "pendiente",
-        expiresAt: expiresAtTs,
-        createdAt: Timestamp.fromDate(now)
-      });
-    });
+        saved = true;
+      } catch (innerErr) {
+        if (innerErr.message === "CODE_COLLISION" && attempt < 2) {
+          continue;
+        }
+        throw innerErr;
+      }
+    }
 
     const horaInicioStr = minutesToReadable(inicioMin);
-    const expStr = `${pad2(expiresAtDate.getHours())}:${pad2(expiresAtDate.getMinutes())} del ${pad2(expiresAtDate.getDate())}/${pad2(expiresAtDate.getMonth() + 1)}`;
+    const expStr = formatGyeExpiry(expiresAtDate);
 
     document.getElementById("receipt-codigo").textContent = codigoCita;
     document.getElementById("receipt-details").innerHTML = `
-      <p><strong>Clienta:</strong> ${nombre}</p>
-      <p><strong>Servicio:</strong> ${s.nombre} ($${Number(s.precio).toFixed(2)})</p>
-      <p><strong>Fecha y hora:</strong> ${fechaStr} a las ${horaInicioStr}</p>
-      ${state.notaTest ? `<p><strong>Nota de diseño:</strong> ${state.notaTest}</p>` : ""}
+      <p><strong>Clienta:</strong> ${escapeHtml(nombre)}</p>
+      <p><strong>Servicio:</strong> ${escapeHtml(s.nombre)} ($${Number(s.precio).toFixed(2)})</p>
+      <p><strong>Fecha y hora:</strong> ${escapeHtml(fechaStr)} a las ${horaInicioStr}</p>
+      ${state.notaTest ? `<p><strong>Nota de diseño:</strong> ${escapeHtml(state.notaTest)}</p>` : ""}
       <p style="color: var(--accent-pink); margin-top: 8px; font-size: 0.85rem;">
-        ⏳ Tu solicitud queda retenida hasta las <strong>${expStr}</strong> mientras la especialista confirma tu turno.
+        ⏳ Tu solicitud queda retenida hasta las <strong>${expStr}</strong> (hora de Ecuador) mientras la especialista confirma tu turno.
       </p>
     `;
 
@@ -428,6 +515,10 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
       await loadAvailableSlots(state.selectedDate);
     } else if (err.message === "LEAD_TIME") {
       showError("La cita debe solicitarse con al menos 4 horas de anticipación.");
+    } else if (err.message === "INVALID_DATE") {
+      showError("La fecha seleccionada no es válida.");
+    } else if (err.message === "CODE_COLLISION") {
+      showError("No se pudo generar un código único en este intento. Intenta nuevamente.");
     } else {
       showError("No se pudo registrar la cita. Verifica que hayas cargado los servicios base en el panel Admin e intenta nuevamente.");
     }

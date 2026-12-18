@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel Administrativo | Laylita Glow Up</title>
+  <meta name="robots" content="noindex, nofollow" />
   <link rel="stylesheet" href="css/styles.css" />
   <style>
     .admin-topbar {
@@ -115,7 +116,7 @@
         <span class="brand-title">Laylita Glow Up • Admin</span>
       </a>
       <nav class="nav-links">
-        <a href="index.html" target="_blank">Ver sitio público</a>
+        <a href="index.html" target="_blank" rel="noopener noreferrer">Ver sitio público</a>
         <button id="btn-logout" class="btn btn-soft btn-sm">Cerrar sesión</button>
       </nav>
     </div>
@@ -165,20 +166,20 @@
         <form id="form-bloqueo">
           <div class="form-grid">
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600;">Fecha *</label>
+              <label for="bloq-fecha" style="font-size: 0.85rem; font-weight: 600;">Fecha *</label>
               <input type="date" id="bloq-fecha" class="form-control" required />
             </div>
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600;">Hora inicio *</label>
+              <label for="bloq-inicio" style="font-size: 0.85rem; font-weight: 600;">Hora inicio *</label>
               <input type="time" id="bloq-inicio" class="form-control" value="09:00" step="900" required />
             </div>
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600;">Hora fin *</label>
+              <label for="bloq-fin" style="font-size: 0.85rem; font-weight: 600;">Hora fin *</label>
               <input type="time" id="bloq-fin" class="form-control" value="19:00" step="900" required />
             </div>
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600;">Motivo *</label>
-              <input type="text" id="bloq-motivo" class="form-control" placeholder="Ej. Día libre / Cita interna" required />
+              <label for="bloq-motivo" style="font-size: 0.85rem; font-weight: 600;">Motivo *</label>
+              <input type="text" id="bloq-motivo" class="form-control" placeholder="Ej. Día libre / Cita interna" maxlength="140" required />
             </div>
           </div>
           <button type="submit" class="btn btn-primary btn-sm">Registrar bloqueo en agenda</button>
@@ -211,11 +212,11 @@
           <input type="hidden" id="serv-id" />
           <div class="form-grid">
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600;">Nombre del servicio *</label>
-              <input type="text" id="serv-nombre" class="form-control" placeholder="Ej. Depilación de cejas con hilo" required />
+              <label for="serv-nombre" style="font-size: 0.85rem; font-weight: 600;">Nombre del servicio *</label>
+              <input type="text" id="serv-nombre" class="form-control" placeholder="Ej. Depilación de cejas con hilo" maxlength="120" required />
             </div>
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600;">Categoría *</label>
+              <label for="serv-categoria" style="font-size: 0.85rem; font-weight: 600;">Categoría *</label>
               <select id="serv-categoria" class="form-control">
                 <option value="pestanas">Pestañas</option>
                 <option value="cejas">Cejas</option>
@@ -223,7 +224,7 @@
               </select>
             </div>
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600;">Duración (min) *</label>
+              <label for="serv-duracion" style="font-size: 0.85rem; font-weight: 600;">Duración (min) *</label>
               <select id="serv-duracion" class="form-control">
                 <option value="15">15 min (1 bloque)</option>
                 <option value="30">30 min (2 bloques)</option>
@@ -236,13 +237,13 @@
               </select>
             </div>
             <div>
-              <label style="font-size: 0.85rem; font-weight: 600;">Precio (USD) *</label>
+              <label for="serv-precio" style="font-size: 0.85rem; font-weight: 600;">Precio (USD) *</label>
               <input type="number" id="serv-precio" class="form-control" min="1" step="0.50" placeholder="8.00" required />
             </div>
           </div>
           <div style="margin-bottom: 14px;">
-            <label style="font-size: 0.85rem; font-weight: 600;">Descripción corta *</label>
-            <input type="text" id="serv-desc" class="form-control" placeholder="Incluye diseño, limpieza con hilo e hidratación." required />
+            <label for="serv-desc" style="font-size: 0.85rem; font-weight: 600;">Descripción corta *</label>
+            <input type="text" id="serv-desc" class="form-control" placeholder="Incluye diseño, limpieza con hilo e hidratación." maxlength="280" required />
           </div>
           <div class="admin-actions">
             <button type="submit" id="btn-save-serv" class="btn btn-primary btn-sm">Guardar servicio</button>

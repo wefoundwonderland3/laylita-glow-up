@@ -1,4 +1,4 @@
-import { db, auth } from "./firebase-config.js";
+import { db, auth, ADMIN_UID, escapeHtml } from "./firebase-config.js";
 import { DEFAULT_SERVICES } from "./default-services.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
@@ -6,11 +6,9 @@ import {
   doc,
   getDoc,
   getDocs,
-  addDoc,
   setDoc,
   updateDoc,
   deleteDoc,
-  writeBatch,
   query,
   where,
   runTransaction,
@@ -26,7 +24,12 @@ onAuthStateChanged(auth, async user => {
     window.location.href = "login.html";
     return;
   }
-  document.getElementById("admin-user-label").textContent = `Sesión iniciada: ${user.email} (UID: ${user.uid})`;
+  if (user.uid !== ADMIN_UID) {
+    await signOut(auth);
+    window.location.href = "login.html";
+    return;
+  }
+  document.getElementById("admin-user-label").textContent = `Sesión iniciada: ${user.email}`;
   adminContent.style.display = "block";
 
   await runCleanupProcedure();
@@ -69,15 +72,17 @@ async function runCleanupProcedure() {
 
     for (const bSnap of blockSnaps.docs) {
       const bRef = doc(db, "bloques_ocupados", bSnap.id);
-      await runTransaction(db, async tx => {
+      const deleted = await runTransaction(db, async tx => {
         const fresh = await tx.get(bRef);
-        if (!fresh.exists()) return;
+        if (!fresh.exists()) return false;
         const d = fresh.data();
         if (d.estado === "pendiente" && d.expiresAt && d.expiresAt.toMillis() <= Date.now()) {
           tx.delete(bRef);
-          deletedBlocks++;
+          return true;
         }
+        return false;
       });
+      if (deleted) deletedBlocks++;
     }
 
     const qRes = query(
@@ -124,7 +129,11 @@ async function loadReservas() {
   try {
     const snap = await getDocs(collection(db, "reservas"));
     allReservas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    allReservas.sort((a, b) => (b.fecha + b.inicioMin).localeCompare(a.fecha + a.inicioMin));
+    allReservas.sort((a, b) => {
+      const dateCmp = String(b.fecha || "").localeCompare(String(a.fecha || ""));
+      if (dateCmp !== 0) return dateCmp;
+      return Number(b.inicioMin || 0) - Number(a.inicioMin || 0);
+    });
     renderReservas();
   } catch (err) {
     console.error(err);
@@ -151,34 +160,45 @@ function renderReservas() {
     return;
   }
 
+  const allowedStates = new Set(["pendiente", "confirmada", "cancelada", "expirada"]);
+
   listEl.innerHTML = items.map(r => {
     const isEffectivelyExpired = r.estado === "pendiente" && r.expiresAt && r.expiresAt.toMillis() <= nowMs;
-    const effectiveState = isEffectivelyExpired ? "expirada" : r.estado;
-    const horaStr = minutesToReadable(r.inicioMin);
+    const rawState = isEffectivelyExpired ? "expirada" : String(r.estado || "");
+    const effectiveState = allowedStates.has(rawState) ? rawState : "expirada";
+    const horaStr = minutesToReadable(Number(r.inicioMin || 0));
+    const safeCodigo = escapeHtml(r.codigo);
 
     return `
       <div class="reserva-item">
         <div>
-          <span class="badge-estado badge-${effectiveState}">${effectiveState}</span>
-          <strong style="margin-left: 8px; color: var(--accent-pink);">${r.codigo}</strong>
-          <h3 style="font-size: 1.35rem; margin: 6px 0 4px;">${r.servicioNombre} — $${Number(r.precio).toFixed(2)}</h3>
-          <p style="font-size: 0.9rem;">📅 <strong>${r.fecha}</strong> a las <strong>${horaStr}</strong> (${r.duracionMin} min)</p>
+          <span class="badge-estado badge-${effectiveState}">${escapeHtml(effectiveState)}</span>
+          <strong style="margin-left: 8px; color: var(--accent-pink);">${safeCodigo}</strong>
+          <h3 style="font-size: 1.35rem; margin: 6px 0 4px;">${escapeHtml(r.servicioNombre)} — $${Number(r.precio).toFixed(2)}</h3>
+          <p style="font-size: 0.9rem;">📅 <strong>${escapeHtml(r.fecha)}</strong> a las <strong>${horaStr}</strong> (${escapeHtml(r.duracionMin)} min)</p>
           <p style="font-size: 0.88rem; color: var(--text-muted);">
-            👤 ${r.nombre} • 📱 ${r.telefono} • ✉️ ${r.correo}
+            👤 ${escapeHtml(r.nombre)} • 📱 ${escapeHtml(r.telefono)} • ✉️ ${escapeHtml(r.correo)}
           </p>
         </div>
         <div class="admin-actions">
           ${effectiveState === "pendiente" ? `
-            <button class="btn btn-primary btn-sm" onclick="window.confirmarCita('${r.codigo}')">Confirmar</button>
-            <button class="btn btn-danger btn-sm" onclick="window.cancelarCita('${r.codigo}')">Cancelar</button>
+            <button type="button" class="btn btn-primary btn-sm" data-action="confirmar" data-codigo="${safeCodigo}">Confirmar</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="cancelar" data-codigo="${safeCodigo}">Cancelar</button>
           ` : ""}
           ${effectiveState === "confirmada" ? `
-            <button class="btn btn-danger btn-sm" onclick="window.cancelarCita('${r.codigo}')">Cancelar turno</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="cancelar" data-codigo="${safeCodigo}">Cancelar turno</button>
           ` : ""}
         </div>
       </div>
     `;
   }).join("");
+
+  listEl.querySelectorAll("button[data-action='confirmar']").forEach(btn => {
+    btn.addEventListener("click", () => window.confirmarCita(btn.dataset.codigo));
+  });
+  listEl.querySelectorAll("button[data-action='cancelar']").forEach(btn => {
+    btn.addEventListener("click", () => window.cancelarCita(btn.dataset.codigo));
+  });
 }
 
 document.getElementById("filter-estado-cita").addEventListener("change", renderReservas);
@@ -229,30 +249,39 @@ window.cancelarCita = async codigo => {
   if (!confirm(`¿Seguro que deseas cancelar la cita ${codigo} y liberar su horario?`)) return;
   try {
     const resRef = doc(db, "reservas", codigo);
-    const resSnap = await getDoc(resRef);
-    if (!resSnap.exists()) {
-      alert("La cita no existe en la base de datos.");
-      return;
-    }
-
-    const r = resSnap.data();
-    const batch = writeBatch(db);
-
-    // 1. Marcar la reserva como cancelada
-    batch.update(resRef, { estado: "cancelada" });
-
-    // 2. Eliminar todos los bloques asociados en bloques_ocupados
-    const bloquesIds = Array.isArray(r.bloques) ? r.bloques : [];
-    for (const bId of bloquesIds) {
-      batch.delete(doc(db, "bloques_ocupados", bId));
-    }
-
-    // Respaldo: buscar también cualquier bloque que tenga codigoCita == codigo
     const qExtra = query(collection(db, "bloques_ocupados"), where("codigoCita", "==", codigo));
     const extraSnaps = await getDocs(qExtra);
-    extraSnaps.forEach(d => batch.delete(d.ref));
 
-    await batch.commit();
+    await runTransaction(db, async tx => {
+      const resSnap = await tx.get(resRef);
+      if (!resSnap.exists()) {
+        throw new Error("La cita no existe en la base de datos.");
+      }
+
+      const r = resSnap.data();
+      if (r.estado === "cancelada" || r.estado === "expirada") {
+        throw new Error(`La cita ya está en estado "${r.estado}".`);
+      }
+
+      const candidateIds = new Set(Array.isArray(r.bloques) ? r.bloques : []);
+      extraSnaps.forEach(d => candidateIds.add(d.id));
+
+      const blockSnaps = [];
+      for (const bId of candidateIds) {
+        const bRef = doc(db, "bloques_ocupados", bId);
+        blockSnaps.push({ ref: bRef, snap: await tx.get(bRef) });
+      }
+
+      tx.update(resRef, { estado: "cancelada" });
+
+      // Solo elimina los bloques que todavía pertenecen a esta cita (evita borrar turnos reasignados)
+      for (const { ref, snap } of blockSnaps) {
+        if (snap.exists() && snap.data().codigoCita === codigo) {
+          tx.delete(ref);
+        }
+      }
+    });
+
     await loadReservas();
     alert(`✅ Cita ${codigo} cancelada y horario liberado correctamente.`);
   } catch (err) {
@@ -289,8 +318,18 @@ document.getElementById("form-bloqueo").addEventListener("submit", async e => {
   const startMin = timeStrToMin(inicioStr);
   const endMin = timeStrToMin(finStr);
 
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !motivo) {
+    alert("Completa una fecha y motivo válidos.");
+    return;
+  }
+
   if (endMin <= startMin) {
     alert("La hora de fin debe ser posterior a la hora de inicio.");
+    return;
+  }
+
+  if (startMin % 15 !== 0 || endMin % 15 !== 0) {
+    alert("Las horas de inicio y fin deben ser múltiplos de 15 minutos (ej. 09:00, 09:15, 09:30).");
     return;
   }
 
@@ -300,22 +339,46 @@ document.getElementById("form-bloqueo").addEventListener("submit", async e => {
       blockIds.push({ id: buildBlockId(fecha, m), minuto: m });
     }
 
-    const docRef = await addDoc(collection(db, "bloqueos_admin"), {
-      fecha,
-      horaInicio: inicioStr,
-      horaFin: finStr,
-      motivo,
-      bloques: blockIds.map(b => b.id)
-    });
+    const bloqRef = doc(collection(db, "bloqueos_admin"));
+    const adminTag = `ADMIN-${bloqRef.id.slice(0, 6)}`;
 
     await runTransaction(db, async tx => {
+      const txNowMs = Date.now();
+      const blockRefs = blockIds.map(b => doc(db, "bloques_ocupados", b.id));
+      const existingSnaps = [];
+      for (const ref of blockRefs) {
+        existingSnaps.push(await tx.get(ref));
+      }
+
+      for (const snap of existingSnaps) {
+        if (!snap.exists()) continue;
+        const data = snap.data();
+        const isExpiredPending =
+          data.estado === "pendiente" &&
+          data.expiresAt &&
+          data.expiresAt.toMillis() <= txNowMs;
+        if (!isExpiredPending) {
+          throw new Error(
+            `Ya existe una ocupación (${data.codigoCita || data.estado}) en el bloque ${snap.id}. Libérala antes de crear este bloqueo.`
+          );
+        }
+      }
+
+      tx.set(bloqRef, {
+        fecha,
+        horaInicio: inicioStr,
+        horaFin: finStr,
+        motivo,
+        bloques: blockIds.map(b => b.id)
+      });
+
       blockIds.forEach((b, idx) => {
-        tx.set(doc(db, "bloques_ocupados", b.id), {
+        tx.set(blockRefs[idx], {
           fecha,
           minuto: b.minuto,
           indice: idx,
           estado: "bloqueo_admin",
-          codigoCita: `ADMIN-${docRef.id.slice(0, 6)}`
+          codigoCita: adminTag
         });
       });
     });
@@ -325,61 +388,73 @@ document.getElementById("form-bloqueo").addEventListener("submit", async e => {
     alert("Horario bloqueado en la agenda.");
   } catch (err) {
     console.error(err);
-    alert("Error al crear el bloqueo.");
+    alert(err.message || "Error al crear el bloqueo.");
   }
 });
 
 async function loadBloqueos() {
   const listEl = document.getElementById("bloqueos-list");
-  const snap = await getDocs(collection(db, "bloqueos_admin"));
-  if (snap.empty) {
-    listEl.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">No hay bloqueos manuales registrados.</p>`;
-    return;
-  }
+  try {
+    const snap = await getDocs(collection(db, "bloqueos_admin"));
+    if (snap.empty) {
+      listEl.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">No hay bloqueos manuales registrados.</p>`;
+      return;
+    }
 
-  listEl.innerHTML = snap.docs.map(d => {
-    const b = d.data();
-    return `
+    const docs = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+
+    listEl.innerHTML = docs.map(b => `
       <div class="reserva-item">
         <div>
-          <strong>📅 ${b.fecha} • ${b.horaInicio} – ${b.horaFin}</strong>
-          <p style="font-size: 0.88rem; color: var(--text-muted);">${b.motivo}</p>
+          <strong>📅 ${escapeHtml(b.fecha)} • ${escapeHtml(b.horaInicio)} – ${escapeHtml(b.horaFin)}</strong>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">${escapeHtml(b.motivo)}</p>
         </div>
-        <button class="btn btn-danger btn-sm" onclick="window.eliminarBloqueo('${d.id}')">Eliminar bloqueo</button>
+        <button type="button" class="btn btn-danger btn-sm" data-bloq-id="${escapeHtml(b.id)}">Eliminar bloqueo</button>
       </div>
-    `;
-  }).join("");
+    `).join("");
+
+    listEl.querySelectorAll("button[data-bloq-id]").forEach(btn => {
+      btn.addEventListener("click", () => window.eliminarBloqueo(btn.dataset.bloqId));
+    });
+  } catch (err) {
+    console.error("Error al cargar bloqueos:", err);
+    listEl.innerHTML = `<p style="color: #B91C1C; font-size: 0.9rem;">Error al cargar bloqueos desde Firestore.</p>`;
+  }
 }
 
 window.eliminarBloqueo = async bloqueoId => {
   if (!confirm("¿Liberar este bloqueo manual y volver a habilitar las horas en la agenda?")) return;
   try {
     const bloqRef = doc(db, "bloqueos_admin", bloqueoId);
-    const snap = await getDoc(bloqRef);
-    if (!snap.exists()) {
-      await loadBloqueos();
-      return;
-    }
-
-    const data = snap.data();
-    const batch = writeBatch(db);
-
-    // 1. Eliminar cada bloque ocupado registrado en el bloqueo
-    const bloquesIds = Array.isArray(data.bloques) ? data.bloques : [];
-    for (const bId of bloquesIds) {
-      batch.delete(doc(db, "bloques_ocupados", bId));
-    }
-
-    // Respaldo: buscar por codigoCita == "ADMIN-xxxxxx"
     const adminTag = `ADMIN-${bloqueoId.slice(0, 6)}`;
     const qExtra = query(collection(db, "bloques_ocupados"), where("codigoCita", "==", adminTag));
     const extraSnaps = await getDocs(qExtra);
-    extraSnaps.forEach(d => batch.delete(d.ref));
 
-    // 2. Eliminar el registro maestro en bloqueos_admin
-    batch.delete(bloqRef);
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(bloqRef);
+      if (!snap.exists()) return;
 
-    await batch.commit();
+      const data = snap.data();
+      const candidateIds = new Set(Array.isArray(data.bloques) ? data.bloques : []);
+      extraSnaps.forEach(d => candidateIds.add(d.id));
+
+      const blockSnaps = [];
+      for (const bId of candidateIds) {
+        const ref = doc(db, "bloques_ocupados", bId);
+        blockSnaps.push({ ref, snap: await tx.get(ref) });
+      }
+
+      for (const { ref, snap: bSnap } of blockSnaps) {
+        if (bSnap.exists() && bSnap.data().codigoCita === adminTag) {
+          tx.delete(ref);
+        }
+      }
+
+      tx.delete(bloqRef);
+    });
+
     await loadBloqueos();
     alert("✅ Bloqueo eliminado y horarios habilitados nuevamente.");
   } catch (err) {
@@ -458,12 +533,29 @@ formServ.addEventListener("submit", async e => {
   e.preventDefault();
   const existingId = document.getElementById("serv-id").value.trim();
   const nombre = document.getElementById("serv-nombre").value.trim();
+  const duracionMin = Number(document.getElementById("serv-duracion").value);
+  const precio = Number(document.getElementById("serv-precio").value);
+  const descripcion = document.getElementById("serv-desc").value.trim();
+
+  if (!nombre || !descripcion) {
+    showServiceFeedback("⚠️ Completa el nombre y la descripción del servicio.", true);
+    return;
+  }
+  if (!Number.isInteger(duracionMin) || duracionMin < 15 || duracionMin > 120 || duracionMin % 15 !== 0) {
+    showServiceFeedback("⚠️ La duración debe ser múltiplo de 15 minutos entre 15 y 120 min.", true);
+    return;
+  }
+  if (!Number.isFinite(precio) || precio <= 0) {
+    showServiceFeedback("⚠️ El precio debe ser un número mayor a 0.", true);
+    return;
+  }
+
   const payload = {
     nombre,
     categoria: document.getElementById("serv-categoria").value,
-    duracionMin: Number(document.getElementById("serv-duracion").value),
-    precio: Number(document.getElementById("serv-precio").value),
-    descripcion: document.getElementById("serv-desc").value.trim(),
+    duracionMin,
+    precio,
+    descripcion,
     activo: true
   };
 
@@ -473,9 +565,15 @@ formServ.addEventListener("submit", async e => {
 
   try {
     const cleanSlug = slugifyServiceName(nombre) || `servicio-${Date.now()}`;
-    // Si no había ID previo o si el ID previo era aleatorio de Firestore (20 chars alfanuméricos sin guiones), usa el slug legible
     const isRandomId = existingId && !existingId.includes("-") && existingId.length >= 16;
-    const targetId = isRandomId ? cleanSlug : (existingId || cleanSlug);
+    let targetId = isRandomId ? cleanSlug : (existingId || cleanSlug);
+
+    if (isRandomId && targetId !== existingId) {
+      const collisionSnap = await getDoc(doc(db, "servicios", targetId));
+      if (collisionSnap.exists()) {
+        targetId = existingId;
+      }
+    }
 
     await setDoc(doc(db, "servicios", targetId), payload, { merge: true });
 
@@ -530,35 +628,54 @@ async function loadAdminServicios() {
     ? cloudServices
     : DEFAULT_SERVICES.map(s => ({ ...s, inCloud: false }));
 
-  listEl.innerHTML = servicesToDisplay.map(s => `
+  listEl.innerHTML = servicesToDisplay.map((s, idx) => `
     <div class="reserva-item">
       <div>
         <span class="badge-estado ${s.activo ? "badge-confirmada" : "badge-expirada"}">
           ${s.activo ? "Activo" : "Oculto"}
         </span>
         <span style="font-size: 0.78rem; color: var(--text-muted); margin-left: 6px; font-family: monospace;">
-          ID: ${s.id}
+          ID: ${escapeHtml(s.id)}
         </span>
         <div style="margin-top: 6px;">
-          <strong>${s.nombre}</strong>
+          <strong>${escapeHtml(s.nombre)}</strong>
         </div>
         <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
-          ${s.descripcion} • <strong>${s.duracionMin} min</strong> • <strong>$${Number(s.precio).toFixed(2)}</strong>
+          ${escapeHtml(s.descripcion)} • <strong>${escapeHtml(s.duracionMin)} min</strong> • <strong>$${Number(s.precio).toFixed(2)}</strong>
         </p>
       </div>
       <div class="admin-actions">
-        <button class="btn btn-soft btn-sm" onclick='window.editarServicio(${JSON.stringify({ id: s.id, nombre: s.nombre, categoria: s.categoria || "pestanas", duracionMin: s.duracionMin, precio: s.precio, descripcion: s.descripcion })})'>Editar</button>
+        <button type="button" class="btn btn-soft btn-sm" data-serv-action="edit" data-serv-idx="${idx}">Editar</button>
         ${s.inCloud ? `
-          <button class="btn btn-soft btn-sm" onclick="window.toggleServicio('${s.id}', ${!s.activo}, '${s.nombre.replace(/'/g, "\\'")}')">
+          <button type="button" class="btn btn-soft btn-sm" data-serv-action="toggle" data-serv-idx="${idx}">
             ${s.activo ? "Desactivar" : "Activar"}
           </button>
-          <button class="btn btn-danger btn-sm" onclick="window.eliminarServicio('${s.id}', '${s.nombre.replace(/'/g, "\\'")}')">
+          <button type="button" class="btn btn-danger btn-sm" data-serv-action="delete" data-serv-idx="${idx}">
             Eliminar
           </button>
         ` : ""}
       </div>
     </div>
   `).join("");
+
+  listEl.querySelectorAll("button[data-serv-action]").forEach(btn => {
+    const s = servicesToDisplay[Number(btn.dataset.servIdx)];
+    if (!s) return;
+    if (btn.dataset.servAction === "edit") {
+      btn.addEventListener("click", () => window.editarServicio({
+        id: s.id,
+        nombre: s.nombre,
+        categoria: s.categoria || "pestanas",
+        duracionMin: s.duracionMin,
+        precio: s.precio,
+        descripcion: s.descripcion
+      }));
+    } else if (btn.dataset.servAction === "toggle") {
+      btn.addEventListener("click", () => window.toggleServicio(s.id, !s.activo, s.nombre));
+    } else if (btn.dataset.servAction === "delete") {
+      btn.addEventListener("click", () => window.eliminarServicio(s.id, s.nombre));
+    }
+  });
 }
 
 window.editarServicio = s => {
@@ -574,16 +691,26 @@ window.editarServicio = s => {
 };
 
 window.toggleServicio = async (id, nuevoEstado, nombre) => {
-  await updateDoc(doc(db, "servicios", id), { activo: nuevoEstado });
-  await loadAdminServicios();
-  showServiceFeedback(`✅ "${nombre}" ahora está ${nuevoEstado ? "Activo" : "Oculto"}.`);
+  try {
+    await updateDoc(doc(db, "servicios", id), { activo: nuevoEstado });
+    await loadAdminServicios();
+    showServiceFeedback(`✅ "${nombre}" ahora está ${nuevoEstado ? "Activo" : "Oculto"}.`);
+  } catch (err) {
+    console.error(err);
+    showServiceFeedback(`⚠️ Error al cambiar estado: ${err.message}`, true);
+  }
 };
 
 window.eliminarServicio = async (id, nombre) => {
   if (!confirm(`¿Eliminar permanentemente "${nombre}" (ID: ${id}) de Firestore?`)) return;
-  await deleteDoc(doc(db, "servicios", id));
-  await loadAdminServicios();
-  showServiceFeedback(`🗑️ Servicio "${nombre}" eliminado de Firestore.`);
+  try {
+    await deleteDoc(doc(db, "servicios", id));
+    await loadAdminServicios();
+    showServiceFeedback(`🗑️ Servicio "${nombre}" eliminado de Firestore.`);
+  } catch (err) {
+    console.error(err);
+    showServiceFeedback(`⚠️ Error al eliminar servicio: ${err.message}`, true);
+  }
 };
 
 btnSeedServices?.addEventListener("click", async () => {
