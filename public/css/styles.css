@@ -721,3 +721,61 @@ input.form-control {
     white-space: nowrap;
   }
 }
+
+/* ==========================================
+   FIX MÓVIL: PADDING HEADER, BOTONES Y PASOS DE AGENDAR
+   ========================================== */
+@media (max-width: 768px) {
+  /* 1. Devolver aire lateral al logo y al botón hamburguesa */
+  .navbar .nav-inner {
+    padding: 0 20px !important;
+  }
+
+  /* 2. Botones dentro de tarjetas y formularios: alineados y sin salirse */
+  .booking-actions,
+  .step-actions,
+  .admin-actions,
+  .card-actions {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  .booking-actions .btn,
+  .step-actions .btn,
+  .card .btn,
+  .panel-box .btn-primary {
+    width: 100% !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 3. Pasos de "Agenda tu turno" limpios en una fila horizontal (sin óvalos raros) */
+  .steps-indicator,
+  .stepper,
+  .booking-steps {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px !important;
+    align-items: stretch !important;
+    margin-bottom: 18px !important;
+  }
+
+  .step-pill,
+  .step-item {
+    border-radius: 14px !important;
+    padding: 8px 4px !important;
+    font-size: 0.72rem !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 48px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+}
