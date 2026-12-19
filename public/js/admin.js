@@ -738,3 +738,13 @@ btnSeedServices?.addEventListener("click", async () => {
     btnSeedServices.textContent = "✨ Cargar servicios base iniciales";
   }
 });
+
+// Inicializar fecha de bloqueo con la fecha de hoy (fix Safari iOS)
+const bloqFechaInput = document.getElementById("bloq-fecha");
+if (bloqFechaInput && !bloqFechaInput.value) {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, "0");
+  const d = String(today.getDate()).padStart(2, "0");
+  bloqFechaInput.value = `${y}-${m}-${d}`;
+}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Laylita Glow Up | Estudio de Cejas y Pestañas en Guayaquil</title>
   <meta name="description" content="Resalta tu mirada con diseños personalizados de cejas y pestañas en Guayaquil. Realiza nuestro test de orientación y agenda tu cita online." />
-  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <link rel="stylesheet" href="css/styles.css?v=3" />
 </head>
 <body>
 
@@ -15,7 +15,12 @@
       <a href="index.html" class="brand-logo">
         <span class="brand-title">Laylita Glow Up</span>
       </a>
-      <nav class="nav-links">
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Abrir menú" aria-expanded="false">
+        ☰
+      </button>
+
+      <nav class="nav-links" id="nav-links">
         <a href="#servicios" class="active">Servicios</a>
         <a href="tests.html">Tests Glow</a>
         <a href="#about">Sobre mí</a>
@@ -128,6 +133,24 @@
     </div>
   </footer>
 
-  <script type="module" src="js/catalog.js?v=2"></script>
+  <script>
+    const navToggle = document.getElementById("nav-toggle");
+    const navLinks = document.getElementById("nav-links");
+    if (navToggle && navLinks) {
+      navToggle.addEventListener("click", () => {
+        const isOpen = navLinks.classList.toggle("open");
+        navToggle.setAttribute("aria-expanded", String(isOpen));
+        navToggle.textContent = isOpen ? "✕" : "☰";
+      });
+      navLinks.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", () => {
+          navLinks.classList.remove("open");
+          navToggle.setAttribute("aria-expanded", "false");
+          navToggle.textContent = "☰";
+        });
+      });
+    }
+  </script>
+  <script type="module" src="js/catalog.js?v=3"></script>
 </body>
 </html>

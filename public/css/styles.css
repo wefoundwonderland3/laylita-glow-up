@@ -495,19 +495,92 @@ h1, h2, h3, .brand-title {
   color: var(--text-muted);
 }
 
-/* Responsive móvil (360px+) */
+/* ==========================================
+   RESPONSIVE MÓVIL: MENÚ HAMBURGUESA, FILTROS E INPUTS IOS
+   ========================================== */
+.nav-toggle {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  font-size: 1.4rem;
+  color: var(--accent-pink);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
   .nav-inner {
-    height: auto;
-    padding: 12px 0;
-    flex-wrap: wrap;
+    height: 64px;
+    padding: 0;
+    flex-wrap: nowrap;
+    position: relative;
+  }
+
+  .brand-title {
+    font-size: 1.4rem;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
   }
 
   .nav-links {
+    display: none;
+    position: absolute;
+    top: 64px;
+    left: -20px;
+    right: -20px;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-soft);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 20px 20px;
+    gap: 14px;
+    z-index: 60;
+  }
+
+  .nav-links.open {
+    display: flex;
+  }
+
+  .nav-links a:not(.btn) {
+    font-size: 1rem;
+    padding: 6px 0;
+  }
+
+  .nav-links .btn {
     width: 100%;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 10px;
+    text-align: center;
+  }
+
+  /* Filtros en una sola fila horizontal */
+  .filter-bar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 2px 4px 10px;
+    margin-bottom: 18px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 8px 14px;
     font-size: 0.84rem;
   }
 
@@ -520,6 +593,23 @@ h1, h2, h3, .brand-title {
   .hero {
     padding: 36px 0 24px;
   }
+}
+
+/* Fix para inputs date/time en Safari iOS (Admin y Agendar) */
+input[type="date"].form-control,
+input[type="time"].form-control {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--text-dark);
+  background-color: var(--bg-cream);
+}
+
+input[type="date"].form-control::-webkit-date-and-time-value,
+input[type="time"].form-control::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 /* Imagen horizontal en cada card de servicios */
