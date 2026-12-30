@@ -203,16 +203,34 @@
 
           <div class="form-grid">
             <div>
-              <label for="man-nombre" style="font-size: 0.85rem; font-weight: 600;">Nombre de la clienta *</label>
-              <input type="text" id="man-nombre" class="form-control" placeholder="Ej. Camila Mendoza" maxlength="100" required />
+              <label for="man-servicio" style="font-size: 0.85rem; font-weight: 600;">Servicio *</label>
+              <select id="man-servicio" class="form-control" required>
+                <option value="">Cargando servicios...</option>
+              </select>
             </div>
             <div>
-              <label for="man-telefono" style="font-size: 0.85rem; font-weight: 600;">Teléfono / WhatsApp *</label>
-              <input type="tel" id="man-telefono" class="form-control" placeholder="Ej. 0991234567" maxlength="20" required />
+              <label for="man-fecha" style="font-size: 0.85rem; font-weight: 600;">Fecha *</label>
+              <input type="date" id="man-fecha" class="form-control" required />
             </div>
             <div>
-              <label for="man-correo" style="font-size: 0.85rem; font-weight: 600;">Correo (opcional)</label>
-              <input type="email" id="man-correo" class="form-control" placeholder="Ej. camila@gmail.com" maxlength="120" />
+              <label for="man-origen" style="font-size: 0.85rem; font-weight: 600;">Origen *</label>
+              <select id="man-origen" class="form-control">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="presencial">Presencial</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Cuadrícula visual de horarios disponibles para el Admin -->
+          <div style="margin-bottom: 16px;">
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 8px;">
+              Horarios disponibles (bloques de 15 min) *
+            </label>
+            <input type="hidden" id="man-hora" required />
+            <div id="man-slots-container" class="slots-grid">
+              <p style="color: var(--text-muted); font-size: 0.88rem; grid-column: 1 / -1;">
+                Selecciona un servicio y una fecha para ver los horarios libres.
+              </p>
             </div>
           </div>
 

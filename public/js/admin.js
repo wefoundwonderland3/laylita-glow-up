@@ -23,6 +23,8 @@ const adminContent = document.getElementById("admin-content");
 const cleanupStatus = document.getElementById("cleanup-status");
 
 let adminServicesCache = [];
+let allReservas = [];
+let allBloqueos = [];
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
@@ -39,6 +41,7 @@ onAuthStateChanged(auth, async user => {
 
   await runCleanupProcedure();
   await Promise.all([loadReservas(), loadBloqueos(), loadAdminServicios()]);
+  await loadManualSlots();
 });
 
 document.getElementById("btn-logout").addEventListener("click", async () => {
@@ -55,6 +58,9 @@ document.querySelectorAll(".admin-tab").forEach(tab => {
       const el = document.getElementById(`tab-${p}`);
       if (el) el.style.display = p === target ? "block" : "none";
     });
+    if (target === "manual") {
+      loadManualSlots();
+    }
   });
 });
 
@@ -100,6 +106,30 @@ function getTodayStr() {
   const m = String(today.getMonth() + 1).padStart(2, "0");
   const d = String(today.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+// Helper UX: traduce un bloque ocupado a lenguaje humano (nunca expone IDs internos de Firestore)
+function describeOccupiedBlock(blockData) {
+  if (!blockData) return "un horario no disponible";
+  if (blockData.tipo === "limpieza") {
+    const res = allReservas.find(r => r.codigo === blockData.codigoCita);
+    return res
+      ? `limpieza de cabina posterior a la cita de ${res.nombre}`
+      : "limpieza de cabina";
+  }
+  if (blockData.estado === "bloqueo_admin") {
+    const bloq = allBloqueos.find(b => `ADMIN-${b.id.slice(0, 6)}` === blockData.codigoCita);
+    return bloq && bloq.motivo
+      ? `un bloqueo manual (${bloq.motivo})`
+      : "un bloqueo manual de agenda";
+  }
+  const res = allReservas.find(r => r.codigo === blockData.codigoCita);
+  if (res) {
+    const ini = minutesToReadable(Number(res.inicioMin || 0));
+    const fin = minutesToReadable(Number(res.inicioMin || 0) + Number(res.duracionMin || 0));
+    return `la cita de ${res.nombre} (${ini} – ${fin})`;
+  }
+  return "otra reserva confirmada";
 }
 
 // ==========================================
@@ -161,13 +191,12 @@ async function runCleanupProcedure() {
 document.getElementById("btn-run-cleanup").addEventListener("click", async () => {
   await runCleanupProcedure();
   await loadReservas();
+  await loadManualSlots();
 });
 
 // ==========================================
 // 2. GESTIÓN DE SOLICITUDES DE CITAS
 // ==========================================
-let allReservas = [];
-
 async function loadReservas() {
   const listEl = document.getElementById("reservas-list");
   try {
@@ -290,6 +319,7 @@ window.confirmarCita = async codigo => {
 
     alert(`Cita ${codigo} confirmada correctamente.`);
     await loadReservas();
+    await loadManualSlots();
   } catch (err) {
     alert(err.message || "Error al confirmar la cita.");
   }
@@ -332,6 +362,7 @@ window.cancelarCita = async codigo => {
     });
 
     await loadReservas();
+    await loadManualSlots();
     alert(`✅ Cita ${codigo} cancelada y horario liberado correctamente.`);
   } catch (err) {
     console.error("Error exacto al cancelar cita:", err);
@@ -345,14 +376,21 @@ window.cancelarCita = async codigo => {
 const manualForm = document.getElementById("form-manual-booking");
 const manualFeedback = document.getElementById("manual-feedback");
 const manServicioSelect = document.getElementById("man-servicio");
+const manFechaInputEl = document.getElementById("man-fecha");
+const manHoraInputEl = document.getElementById("man-hora");
+const manSlotsContainer = document.getElementById("man-slots-container");
 
 function populateManualServiceSelect(services) {
   if (!manServicioSelect) return;
+  const prev = manServicioSelect.value;
   const activeServices = services.filter(s => s.activo !== false);
   manServicioSelect.innerHTML = `<option value="">-- Selecciona un servicio --</option>` +
     activeServices.map(s =>
       `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nombre)} (${escapeHtml(s.duracionMin)} min — $${Number(s.precio).toFixed(2)})</option>`
     ).join("");
+  if (prev && activeServices.some(s => s.id === prev)) {
+    manServicioSelect.value = prev;
+  }
 }
 
 function showManualFeedback(message, isError = false) {
@@ -364,13 +402,86 @@ function showManualFeedback(message, isError = false) {
   manualFeedback.style.display = "block";
 }
 
+async function loadManualSlots() {
+  if (!manSlotsContainer || !manFechaInputEl || !manServicioSelect) return;
+  const fechaStr = manFechaInputEl.value;
+  const servicio = adminServicesCache.find(s => s.id === manServicioSelect.value);
+  if (manHoraInputEl) manHoraInputEl.value = "";
+
+  if (!fechaStr || !servicio) {
+    manSlotsContainer.innerHTML = `<p style="color: var(--text-muted); font-size: 0.88rem; grid-column: 1 / -1;">Selecciona un servicio y una fecha para ver los horarios libres.</p>`;
+    return;
+  }
+
+  manSlotsContainer.innerHTML = `<p style="color: var(--text-muted); font-size: 0.88rem; grid-column: 1 / -1;">Consultando agenda del ${escapeHtml(fechaStr)}...</p>`;
+
+  try {
+    const q = query(collection(db, "bloques_ocupados"), where("fecha", "==", fechaStr));
+    const snap = await getDocs(q);
+    const nowMs = Date.now();
+    const occupiedMap = new Map();
+
+    snap.forEach(docSnap => {
+      const data = docSnap.data();
+      if (data.estado === "confirmada" || data.estado === "bloqueo_admin") {
+        occupiedMap.set(docSnap.id, data);
+      } else if (data.estado === "pendiente" && data.expiresAt && data.expiresAt.toMillis() > nowMs) {
+        occupiedMap.set(docSnap.id, data);
+      }
+    });
+
+    const totalBlocks = Math.round((Number(servicio.duracionMin) + CLEANING_BUFFER_MIN) / 15);
+    const buttons = [];
+
+    for (let startMin = 540; startMin + Number(servicio.duracionMin) <= 1140; startMin += 15) {
+      let conflictReason = "";
+      for (let i = 0; i < totalBlocks; i++) {
+        const bId = buildBlockId(fechaStr, startMin + i * 15);
+        if (occupiedMap.has(bId)) {
+          conflictReason = `Ocupado por ${describeOccupiedBlock(occupiedMap.get(bId))}`;
+          break;
+        }
+      }
+      const label = minutesToReadable(startMin);
+      const isFree = !conflictReason;
+      buttons.push(`
+        <button
+          type="button"
+          class="slot-btn"
+          data-hora="${label}"
+          ${isFree ? "" : "disabled"}
+          title="${isFree ? "Horario libre" : escapeHtml(conflictReason)}"
+        >
+          ${label}
+        </button>
+      `);
+    }
+
+    manSlotsContainer.innerHTML = buttons.join("");
+    manSlotsContainer.querySelectorAll(".slot-btn:not(:disabled)").forEach(btn => {
+      btn.addEventListener("click", () => {
+        manSlotsContainer.querySelectorAll(".slot-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        if (manHoraInputEl) manHoraInputEl.value = btn.dataset.hora;
+        if (manualFeedback) manualFeedback.style.display = "none";
+      });
+    });
+  } catch (err) {
+    console.error("Error cargando slots admin:", err);
+    manSlotsContainer.innerHTML = `<p style="color: #B91C1C; font-size: 0.88rem; grid-column: 1 / -1;">No se pudo cargar la disponibilidad.</p>`;
+  }
+}
+
+manServicioSelect?.addEventListener("change", loadManualSlots);
+manFechaInputEl?.addEventListener("change", loadManualSlots);
+
 manualForm?.addEventListener("submit", async e => {
   e.preventDefault();
   manualFeedback.style.display = "none";
 
   const servicioId = manServicioSelect.value;
-  const fechaStr = document.getElementById("man-fecha").value;
-  const horaStr = document.getElementById("man-hora").value;
+  const fechaStr = manFechaInputEl.value;
+  const horaStr = manHoraInputEl ? manHoraInputEl.value : "";
   const origen = document.getElementById("man-origen").value;
   const nombre = document.getElementById("man-nombre").value.trim();
   const telefono = document.getElementById("man-telefono").value.trim();
@@ -382,7 +493,7 @@ manualForm?.addEventListener("submit", async e => {
     return;
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr) || !/^\d{2}:\d{2}$/.test(horaStr)) {
-    showManualFeedback("⚠️ Selecciona una fecha y hora válidas.", true);
+    showManualFeedback("⚠️ Selecciona una fecha y un horario disponible.", true);
     return;
   }
 
@@ -438,7 +549,10 @@ manualForm?.addEventListener("submit", async e => {
               d.expiresAt &&
               d.expiresAt.toMillis() <= txNowMs;
             if (!isExpiredPending) {
-              throw new Error(`El bloque ${snap.id} ya está ocupado (${d.codigoCita || d.estado}). Elige otra hora.`);
+              const horaConflicto = minutesToReadable(d.minuto ?? inicioMin);
+              throw new Error(
+                `No se puede agendar a las ${horaStr} porque choca a las ${horaConflicto} con ${describeOccupiedBlock(d)}. Elige otro horario libre.`
+              );
             }
           }
 
@@ -480,10 +594,10 @@ manualForm?.addEventListener("submit", async e => {
     }
 
     manualForm.reset();
-    document.getElementById("man-fecha").value = getTodayStr();
-    document.getElementById("man-hora").value = "10:00";
+    manFechaInputEl.value = fechaStr;
     await loadReservas();
-    showManualFeedback(`✅ Cita ${codigoCita} agendada y confirmada para ${nombre} el ${fechaStr} a las ${horaStr} (+15 min de limpieza de cabina).`);
+    await loadManualSlots();
+    showManualFeedback(`✅ Cita agendada y confirmada para ${nombre} el ${fechaStr} a las ${horaStr} (+15 min de limpieza de cabina).`);
   } catch (err) {
     console.error("Error al agendar cita manual:", err);
     showManualFeedback(`⚠️ ${err.message || "No se pudo agendar la cita."}`, true);
@@ -546,8 +660,9 @@ document.getElementById("form-bloqueo").addEventListener("submit", async e => {
           data.expiresAt &&
           data.expiresAt.toMillis() <= txNowMs;
         if (!isExpiredPending) {
+          const horaConflicto = minutesToReadable(data.minuto ?? startMin);
           throw new Error(
-            `Ya existe una ocupación (${data.codigoCita || data.estado}) en el bloque ${snap.id}. Libérala antes de crear este bloqueo.`
+            `No se puede bloquear este rango porque a las ${horaConflicto} ya está ocupado por ${describeOccupiedBlock(data)}. Libéralo primero.`
           );
         }
       }
@@ -574,6 +689,7 @@ document.getElementById("form-bloqueo").addEventListener("submit", async e => {
     e.target.reset();
     document.getElementById("bloq-fecha").value = getTodayStr();
     await loadBloqueos();
+    await loadManualSlots();
     alert("Horario bloqueado en la agenda.");
   } catch (err) {
     console.error(err);
@@ -585,16 +701,16 @@ async function loadBloqueos() {
   const listEl = document.getElementById("bloqueos-list");
   try {
     const snap = await getDocs(collection(db, "bloqueos_admin"));
-    if (snap.empty) {
+    allBloqueos = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+
+    if (allBloqueos.length === 0) {
       listEl.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">No hay bloqueos manuales registrados.</p>`;
       return;
     }
 
-    const docs = snap.docs
-      .map(d => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
-
-    listEl.innerHTML = docs.map(b => `
+    listEl.innerHTML = allBloqueos.map(b => `
       <div class="reserva-item">
         <div>
           <strong>📅 ${escapeHtml(b.fecha)} • ${escapeHtml(b.horaInicio)} – ${escapeHtml(b.horaFin)}</strong>
@@ -645,6 +761,7 @@ window.eliminarBloqueo = async bloqueoId => {
     });
 
     await loadBloqueos();
+    await loadManualSlots();
     alert("✅ Bloqueo eliminado y horarios habilitados nuevamente.");
   } catch (err) {
     console.error("Error exacto al eliminar bloqueo:", err);
@@ -776,8 +893,8 @@ formServ.addEventListener("submit", async e => {
 
     showServiceFeedback(
       existingId
-        ? `✅ Servicio "${nombre}" actualizado (ID: ${targetId}).`
-        : `✅ Servicio "${nombre}" guardado en Firestore (ID: ${targetId}).`
+        ? `✅ Servicio "${nombre}" actualizado.`
+        : `✅ Servicio "${nombre}" guardado en el catálogo.`
     );
   } catch (err) {
     console.error(err);
@@ -899,11 +1016,11 @@ window.toggleServicio = async (id, nuevoEstado, nombre) => {
 };
 
 window.eliminarServicio = async (id, nombre) => {
-  if (!confirm(`¿Eliminar permanentemente "${nombre}" (ID: ${id}) de Firestore?`)) return;
+  if (!confirm(`¿Eliminar permanentemente "${nombre}" del catálogo?`)) return;
   try {
     await deleteDoc(doc(db, "servicios", id));
     await loadAdminServicios();
-    showServiceFeedback(`🗑️ Servicio "${nombre}" eliminado de Firestore.`);
+    showServiceFeedback(`🗑️ Servicio "${nombre}" eliminado del catálogo.`);
   } catch (err) {
     console.error(err);
     showServiceFeedback(`⚠️ Error al eliminar servicio: ${err.message}`, true);
@@ -933,5 +1050,4 @@ btnSeedServices?.addEventListener("click", async () => {
 const todayStr = getTodayStr();
 const bloqFechaInput = document.getElementById("bloq-fecha");
 if (bloqFechaInput && !bloqFechaInput.value) bloqFechaInput.value = todayStr;
-const manFechaInput = document.getElementById("man-fecha");
-if (manFechaInput && !manFechaInput.value) manFechaInput.value = todayStr;
+if (manFechaInputEl && !manFechaInputEl.value) manFechaInputEl.value = todayStr;
