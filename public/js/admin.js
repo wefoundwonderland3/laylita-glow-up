@@ -16,8 +16,13 @@ import {
   Timestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+// Tiempo de limpieza / preparación de cabina después de cada cita
+const CLEANING_BUFFER_MIN = 15;
+
 const adminContent = document.getElementById("admin-content");
 const cleanupStatus = document.getElementById("cleanup-status");
+
+let adminServicesCache = [];
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
@@ -46,11 +51,56 @@ document.querySelectorAll(".admin-tab").forEach(tab => {
     document.querySelectorAll(".admin-tab").forEach(t => t.classList.remove("active"));
     tab.classList.add("active");
     const target = tab.dataset.panel;
-    ["reservas", "bloqueos", "servicios"].forEach(p => {
-      document.getElementById(`tab-${p}`).style.display = p === target ? "block" : "none";
+    ["reservas", "manual", "bloqueos", "servicios"].forEach(p => {
+      const el = document.getElementById(`tab-${p}`);
+      if (el) el.style.display = p === target ? "block" : "none";
     });
   });
 });
+
+// ==========================================
+// UTILIDADES DE FECHA Y HORA
+// ==========================================
+function pad2(n) {
+  return n < 10 ? `0${n}` : `${n}`;
+}
+
+function minutesToReadable(totalMin) {
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return `${pad2(h)}:${pad2(m)}`;
+}
+
+function timeStrToMin(hhmmStr) {
+  const [h, m] = hhmmStr.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function buildBlockId(fechaStr, minuteOfDay) {
+  const h = Math.floor(minuteOfDay / 60);
+  const m = minuteOfDay % 60;
+  return `${fechaStr}_${pad2(h)}${pad2(m)}`;
+}
+
+function buildDateFromLocal(fechaStr, minuteOfDay) {
+  const hours = Math.floor(minuteOfDay / 60);
+  const mins = minuteOfDay % 60;
+  return new Date(`${fechaStr}T${pad2(hours)}:${pad2(mins)}:00-05:00`);
+}
+
+function generateBookingCode() {
+  const randomNum = Math.floor(100 + Math.random() * 900);
+  const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+  return `LGU-${randomNum}${letter}`;
+}
+
+function getTodayStr() {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, "0");
+  const d = String(today.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 // ==========================================
 // 1. DEPURACIÓN DE SOLICITUDES Y BLOQUES VENCIDOS
@@ -118,12 +168,6 @@ document.getElementById("btn-run-cleanup").addEventListener("click", async () =>
 // ==========================================
 let allReservas = [];
 
-function minutesToReadable(totalMin) {
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  return `${h < 10 ? "0" + h : h}:${m < 10 ? "0" + m : m}`;
-}
-
 async function loadReservas() {
   const listEl = document.getElementById("reservas-list");
   try {
@@ -168,16 +212,22 @@ function renderReservas() {
     const effectiveState = allowedStates.has(rawState) ? rawState : "expirada";
     const horaStr = minutesToReadable(Number(r.inicioMin || 0));
     const safeCodigo = escapeHtml(r.codigo);
+    const origenLabel = r.origen === "whatsapp"
+      ? "WhatsApp"
+      : r.origen === "presencial"
+        ? "Presencial"
+        : "Web";
 
     return `
       <div class="reserva-item">
         <div>
           <span class="badge-estado badge-${effectiveState}">${escapeHtml(effectiveState)}</span>
+          <span class="badge-origen">${origenLabel}</span>
           <strong style="margin-left: 8px; color: var(--accent-pink);">${safeCodigo}</strong>
           <h3 style="font-size: 1.35rem; margin: 6px 0 4px;">${escapeHtml(r.servicioNombre)} — $${Number(r.precio).toFixed(2)}</h3>
-          <p style="font-size: 0.9rem;">📅 <strong>${escapeHtml(r.fecha)}</strong> a las <strong>${horaStr}</strong> (${escapeHtml(r.duracionMin)} min)</p>
+          <p style="font-size: 0.9rem;">📅 <strong>${escapeHtml(r.fecha)}</strong> a las <strong>${horaStr}</strong> (${escapeHtml(r.duracionMin)} min${r.limpiezaMin ? ` + ${escapeHtml(r.limpiezaMin)} min limpieza` : ""})</p>
           <p style="font-size: 0.88rem; color: var(--text-muted);">
-            👤 ${escapeHtml(r.nombre)} • 📱 ${escapeHtml(r.telefono)} • ✉️ ${escapeHtml(r.correo)}
+            👤 ${escapeHtml(r.nombre)} • 📱 ${escapeHtml(r.telefono)}${r.correo ? ` • ✉️ ${escapeHtml(r.correo)}` : ""}
           </p>
         </div>
         <div class="admin-actions">
@@ -246,7 +296,7 @@ window.confirmarCita = async codigo => {
 };
 
 window.cancelarCita = async codigo => {
-  if (!confirm(`¿Seguro que deseas cancelar la cita ${codigo} y liberar su horario?`)) return;
+  if (!confirm(`¿Seguro que deseas cancelar la cita ${codigo} y liberar su horario (incluyendo limpieza)?`)) return;
   try {
     const resRef = doc(db, "reservas", codigo);
     const qExtra = query(collection(db, "bloques_ocupados"), where("codigoCita", "==", codigo));
@@ -274,7 +324,6 @@ window.cancelarCita = async codigo => {
 
       tx.update(resRef, { estado: "cancelada" });
 
-      // Solo elimina los bloques que todavía pertenecen a esta cita (evita borrar turnos reasignados)
       for (const { ref, snap } of blockSnaps) {
         if (snap.exists() && snap.data().codigoCita === codigo) {
           tx.delete(ref);
@@ -291,23 +340,162 @@ window.cancelarCita = async codigo => {
 };
 
 // ==========================================
+// 2B. AGENDAR CITA MANUAL (WHATSAPP / PRESENCIAL)
+// ==========================================
+const manualForm = document.getElementById("form-manual-booking");
+const manualFeedback = document.getElementById("manual-feedback");
+const manServicioSelect = document.getElementById("man-servicio");
+
+function populateManualServiceSelect(services) {
+  if (!manServicioSelect) return;
+  const activeServices = services.filter(s => s.activo !== false);
+  manServicioSelect.innerHTML = `<option value="">-- Selecciona un servicio --</option>` +
+    activeServices.map(s =>
+      `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nombre)} (${escapeHtml(s.duracionMin)} min — $${Number(s.precio).toFixed(2)})</option>`
+    ).join("");
+}
+
+function showManualFeedback(message, isError = false) {
+  if (!manualFeedback) return;
+  manualFeedback.textContent = message;
+  manualFeedback.style.background = isError ? "#FEE2E2" : "#DCFCE7";
+  manualFeedback.style.color = isError ? "#B91C1C" : "#166534";
+  manualFeedback.style.borderColor = isError ? "#FCA5A5" : "#4ADE80";
+  manualFeedback.style.display = "block";
+}
+
+manualForm?.addEventListener("submit", async e => {
+  e.preventDefault();
+  manualFeedback.style.display = "none";
+
+  const servicioId = manServicioSelect.value;
+  const fechaStr = document.getElementById("man-fecha").value;
+  const horaStr = document.getElementById("man-hora").value;
+  const origen = document.getElementById("man-origen").value;
+  const nombre = document.getElementById("man-nombre").value.trim();
+  const telefono = document.getElementById("man-telefono").value.trim();
+  const correo = document.getElementById("man-correo").value.trim();
+
+  const servicio = adminServicesCache.find(s => s.id === servicioId);
+  if (!servicio) {
+    showManualFeedback("⚠️ Selecciona un servicio válido.", true);
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr) || !/^\d{2}:\d{2}$/.test(horaStr)) {
+    showManualFeedback("⚠️ Selecciona una fecha y hora válidas.", true);
+    return;
+  }
+
+  const inicioMin = timeStrToMin(horaStr);
+  if (inicioMin % 15 !== 0) {
+    showManualFeedback("⚠️ La hora de inicio debe ser múltiplo de 15 minutos (ej. 10:00, 10:15, 10:30).", true);
+    return;
+  }
+  if (nombre.length < 2 || telefono.length < 7) {
+    showManualFeedback("⚠️ Completa el nombre y teléfono de la clienta.", true);
+    return;
+  }
+
+  const btnSaveManual = document.getElementById("btn-save-manual");
+  btnSaveManual.disabled = true;
+  btnSaveManual.textContent = "Agendando...";
+
+  try {
+    const serviceBlocks = Math.round(Number(servicio.duracionMin) / 15);
+    const bufferBlocks = Math.round(CLEANING_BUFFER_MIN / 15);
+    const totalBlocks = serviceBlocks + bufferBlocks;
+
+    const blockIds = [];
+    for (let i = 0; i < totalBlocks; i++) {
+      blockIds.push(buildBlockId(fechaStr, inicioMin + i * 15));
+    }
+    const blockRefs = blockIds.map(id => doc(db, "bloques_ocupados", id));
+    const inicioTs = Timestamp.fromDate(buildDateFromLocal(fechaStr, inicioMin));
+
+    let codigoCita = "";
+    let saved = false;
+
+    for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+      codigoCita = generateBookingCode();
+      const reservaRef = doc(db, "reservas", codigoCita);
+
+      try {
+        await runTransaction(db, async tx => {
+          const existingRes = await tx.get(reservaRef);
+          if (existingRes.exists()) throw new Error("CODE_COLLISION");
+
+          const snaps = [];
+          for (const ref of blockRefs) {
+            snaps.push(await tx.get(ref));
+          }
+
+          const txNowMs = Date.now();
+          for (const snap of snaps) {
+            if (!snap.exists()) continue;
+            const d = snap.data();
+            const isExpiredPending =
+              d.estado === "pendiente" &&
+              d.expiresAt &&
+              d.expiresAt.toMillis() <= txNowMs;
+            if (!isExpiredPending) {
+              throw new Error(`El bloque ${snap.id} ya está ocupado (${d.codigoCita || d.estado}). Elige otra hora.`);
+            }
+          }
+
+          blockRefs.forEach((ref, idx) => {
+            tx.set(ref, {
+              fecha: fechaStr,
+              minuto: inicioMin + idx * 15,
+              indice: idx,
+              tipo: idx >= serviceBlocks ? "limpieza" : "servicio",
+              estado: "confirmada",
+              codigoCita
+            });
+          });
+
+          tx.set(reservaRef, {
+            codigo: codigoCita,
+            servicioId: servicio.id,
+            servicioNombre: servicio.nombre,
+            precio: Number(servicio.precio),
+            duracionMin: Number(servicio.duracionMin),
+            limpiezaMin: CLEANING_BUFFER_MIN,
+            origen,
+            fecha: fechaStr,
+            inicio: inicioTs,
+            inicioMin,
+            bloques: blockIds,
+            nombre,
+            telefono,
+            correo: correo || "",
+            estado: "confirmada",
+            createdAt: Timestamp.now()
+          });
+        });
+        saved = true;
+      } catch (innerErr) {
+        if (innerErr.message === "CODE_COLLISION" && attempt < 2) continue;
+        throw innerErr;
+      }
+    }
+
+    manualForm.reset();
+    document.getElementById("man-fecha").value = getTodayStr();
+    document.getElementById("man-hora").value = "10:00";
+    await loadReservas();
+    showManualFeedback(`✅ Cita ${codigoCita} agendada y confirmada para ${nombre} el ${fechaStr} a las ${horaStr} (+15 min de limpieza de cabina).`);
+  } catch (err) {
+    console.error("Error al agendar cita manual:", err);
+    showManualFeedback(`⚠️ ${err.message || "No se pudo agendar la cita."}`, true);
+  } finally {
+    btnSaveManual.disabled = false;
+    btnSaveManual.textContent = "Confirmar y agendar cita";
+  }
+});
+
+// ==========================================
 // 3. BLOQUEOS MANUALES DE AGENDA
 // ==========================================
-function timeStrToMin(hhmmStr) {
-  const [h, m] = hhmmStr.split(":").map(Number);
-  return h * 60 + m;
-}
-
-function pad2(n) {
-  return n < 10 ? `0${n}` : `${n}`;
-}
-
-function buildBlockId(fechaStr, minuteOfDay) {
-  const h = Math.floor(minuteOfDay / 60);
-  const m = minuteOfDay % 60;
-  return `${fechaStr}_${pad2(h)}${pad2(m)}`;
-}
-
 document.getElementById("form-bloqueo").addEventListener("submit", async e => {
   e.preventDefault();
   const fecha = document.getElementById("bloq-fecha").value;
@@ -384,6 +572,7 @@ document.getElementById("form-bloqueo").addEventListener("submit", async e => {
     });
 
     e.target.reset();
+    document.getElementById("bloq-fecha").value = getTodayStr();
     await loadBloqueos();
     alert("Horario bloqueado en la agenda.");
   } catch (err) {
@@ -481,7 +670,6 @@ function slugifyServiceName(name) {
     .slice(0, 60);
 }
 
-// Toast flotante + banner inline para confirmación visual inmediata
 let feedbackTimer = null;
 function showServiceFeedback(message, isError = false) {
   clearTimeout(feedbackTimer);
@@ -623,7 +811,6 @@ async function loadAdminServicios() {
     console.warn("No se pudo leer servicios desde Firestore:", err);
   }
 
-  // Ocultar el botón de sincronización si Firestore ya tiene servicios cargados
   if (btnSeedServices) {
     btnSeedServices.style.display = cloudServices.length === 0 ? "inline-flex" : "none";
   }
@@ -631,6 +818,9 @@ async function loadAdminServicios() {
   const servicesToDisplay = cloudServices.length > 0
     ? cloudServices
     : DEFAULT_SERVICES.map(s => ({ ...s, inCloud: false }));
+
+  adminServicesCache = servicesToDisplay;
+  populateManualServiceSelect(servicesToDisplay);
 
   listEl.innerHTML = servicesToDisplay.map((s, idx) => `
     <div class="reserva-item">
@@ -739,12 +929,9 @@ btnSeedServices?.addEventListener("click", async () => {
   }
 });
 
-// Inicializar fecha de bloqueo con la fecha de hoy (fix Safari iOS)
+// Inicializar fechas con la fecha de hoy (fix Safari iOS)
+const todayStr = getTodayStr();
 const bloqFechaInput = document.getElementById("bloq-fecha");
-if (bloqFechaInput && !bloqFechaInput.value) {
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = String(today.getMonth() + 1).padStart(2, "0");
-  const d = String(today.getDate()).padStart(2, "0");
-  bloqFechaInput.value = `${y}-${m}-${d}`;
-}
+if (bloqFechaInput && !bloqFechaInput.value) bloqFechaInput.value = todayStr;
+const manFechaInput = document.getElementById("man-fecha");
+if (manFechaInput && !manFechaInput.value) manFechaInput.value = todayStr;

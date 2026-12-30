@@ -10,6 +10,9 @@ import {
   Timestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+// Tiempo de limpieza / preparación de cabina después de cada cita
+const CLEANING_BUFFER_MIN = 15;
+
 const state = {
   servicios: [],
   selectedService: null,
@@ -284,13 +287,15 @@ async function loadAvailableSlots(fechaStr) {
       }
     });
 
-    const numBlocksNeeded = Math.round(state.selectedService.duracionMin / 15);
+    // Bloques del servicio + 1 bloque de 15 min para limpieza de cabina
+    const duracionConLimpieza = Number(state.selectedService.duracionMin) + CLEANING_BUFFER_MIN;
+    const numBlocksNeeded = Math.round(duracionConLimpieza / 15);
     const minAnticipacionMs = nowMs + BUSINESS_CONFIG.anticipacionMinHoras * 60 * 60 * 1000;
     const buttonsHtml = [];
 
     for (
       let startMin = BUSINESS_CONFIG.horaAperturaMin;
-      startMin + state.selectedService.duracionMin <= BUSINESS_CONFIG.horaCierreMin;
+      startMin + Number(state.selectedService.duracionMin) <= BUSINESS_CONFIG.horaCierreMin;
       startMin += 15
     ) {
       const startDateObj = buildDateFromLocal(fechaStr, startMin);
@@ -383,7 +388,9 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
 
   try {
     const s = state.selectedService;
-    const numBloques = Math.round(Number(s.duracionMin) / 15);
+    const serviceBlocks = Math.round(Number(s.duracionMin) / 15);
+    const bufferBlocks = Math.round(CLEANING_BUFFER_MIN / 15);
+    const totalBlocks = serviceBlocks + bufferBlocks;
     const fechaStr = state.selectedDate;
     const inicioMin = state.selectedStartMin;
     const startDateObj = buildDateFromLocal(fechaStr, inicioMin);
@@ -404,7 +411,7 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
     const inicioTs = Timestamp.fromDate(startDateObj);
 
     const blockIds = [];
-    for (let i = 0; i < numBloques; i++) {
+    for (let i = 0; i < totalBlocks; i++) {
       blockIds.push(buildBlockId(fechaStr, inicioMin + i * 15));
     }
     const blockRefs = blockIds.map(id => doc(db, "bloques_ocupados", id));
@@ -448,6 +455,7 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
               fecha: fechaStr,
               minuto: inicioMin + idx * 15,
               indice: idx,
+              tipo: idx >= serviceBlocks ? "limpieza" : "servicio",
               estado: "pendiente",
               expiresAt: expiresAtTs,
               codigoCita: codigoCita
@@ -460,6 +468,8 @@ document.getElementById("booking-form").addEventListener("submit", async e => {
             servicioNombre: s.nombre,
             precio: Number(s.precio),
             duracionMin: Number(s.duracionMin),
+            limpiezaMin: CLEANING_BUFFER_MIN,
+            origen: "web",
             fecha: fechaStr,
             inicio: inicioTs,
             inicioMin: inicioMin,

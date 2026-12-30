@@ -79,6 +79,16 @@
     .badge-pendiente { background: #FEF3C7; color: #92400E; }
     .badge-confirmada { background: #DCFCE7; color: #166534; }
     .badge-cancelada, .badge-expirada { background: #F1F5F9; color: #475569; }
+    .badge-origen {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--bg-blush);
+      color: var(--accent-pink);
+      margin-left: 6px;
+    }
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -138,8 +148,9 @@
 
       <div class="admin-tabs">
         <button class="admin-tab active" data-panel="reservas">1. Solicitudes de Citas</button>
-        <button class="admin-tab" data-panel="bloqueos">2. Bloqueos de Horario</button>
-        <button class="admin-tab" data-panel="servicios">3. Catálogo de Servicios</button>
+        <button class="admin-tab" data-panel="manual">2. Agendar Cita Manual</button>
+        <button class="admin-tab" data-panel="bloqueos">3. Bloqueos de Horario</button>
+        <button class="admin-tab" data-panel="servicios">4. Catálogo de Servicios</button>
       </div>
 
       <!-- PESTAÑA 1: Gestión de Citas -->
@@ -156,11 +167,64 @@
         <div id="reservas-list">Cargando solicitudes...</div>
       </section>
 
-      <!-- PESTAÑA 2: Bloqueos Manuales -->
+      <!-- PESTAÑA 2: Agendar Cita Manual (WhatsApp / Presencial) -->
+      <section id="tab-manual" class="panel-box" style="display: none;">
+        <h2 style="font-size: 1.6rem; margin-bottom: 6px;">Agendar cita manual</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">
+          Registra citas tomadas por WhatsApp o en el estudio. Se guardan como <strong>confirmadas</strong> e incluyen automáticamente <strong>15 min extra de limpieza de cabina</strong>.
+        </p>
+
+        <div id="manual-feedback" style="display: none; background: #DCFCE7; color: #166534; border: 1.5px solid #4ADE80; border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 18px; font-weight: 600; font-size: 0.94rem;"></div>
+
+        <form id="form-manual-booking">
+          <div class="form-grid">
+            <div>
+              <label for="man-servicio" style="font-size: 0.85rem; font-weight: 600;">Servicio *</label>
+              <select id="man-servicio" class="form-control" required>
+                <option value="">Cargando servicios...</option>
+              </select>
+            </div>
+            <div>
+              <label for="man-fecha" style="font-size: 0.85rem; font-weight: 600;">Fecha *</label>
+              <input type="date" id="man-fecha" class="form-control" required />
+            </div>
+            <div>
+              <label for="man-hora" style="font-size: 0.85rem; font-weight: 600;">Hora inicio *</label>
+              <input type="time" id="man-hora" class="form-control" value="10:00" step="900" required />
+            </div>
+            <div>
+              <label for="man-origen" style="font-size: 0.85rem; font-weight: 600;">Origen *</label>
+              <select id="man-origen" class="form-control">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="presencial">Presencial</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label for="man-nombre" style="font-size: 0.85rem; font-weight: 600;">Nombre de la clienta *</label>
+              <input type="text" id="man-nombre" class="form-control" placeholder="Ej. Camila Mendoza" maxlength="100" required />
+            </div>
+            <div>
+              <label for="man-telefono" style="font-size: 0.85rem; font-weight: 600;">Teléfono / WhatsApp *</label>
+              <input type="tel" id="man-telefono" class="form-control" placeholder="Ej. 0991234567" maxlength="20" required />
+            </div>
+            <div>
+              <label for="man-correo" style="font-size: 0.85rem; font-weight: 600;">Correo (opcional)</label>
+              <input type="email" id="man-correo" class="form-control" placeholder="Ej. camila@gmail.com" maxlength="120" />
+            </div>
+          </div>
+
+          <button type="submit" id="btn-save-manual" class="btn btn-primary btn-sm">Confirmar y agendar cita</button>
+        </form>
+      </section>
+
+      <!-- PESTAÑA 3: Bloqueos Manuales -->
       <section id="tab-bloqueos" class="panel-box" style="display: none;">
         <h2 style="font-size: 1.6rem; margin-bottom: 6px;">Bloquear horarios no laborables</h2>
         <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">
-          Bloquea franjas de descanso, días libres o citas tomadas directamente por WhatsApp.
+          Bloquea franjas de descanso, días libres o eventos fuera del estudio.
         </p>
 
         <form id="form-bloqueo">
@@ -179,7 +243,7 @@
             </div>
             <div>
               <label for="bloq-motivo" style="font-size: 0.85rem; font-weight: 600;">Motivo *</label>
-              <input type="text" id="bloq-motivo" class="form-control" placeholder="Ej. Día libre / Cita interna" maxlength="140" required />
+              <input type="text" id="bloq-motivo" class="form-control" placeholder="Ej. Día libre / Almuerzo" maxlength="140" required />
             </div>
           </div>
           <button type="submit" class="btn btn-primary btn-sm">Registrar bloqueo en agenda</button>
@@ -190,7 +254,7 @@
         <div id="bloqueos-list">Cargando bloqueos...</div>
       </section>
 
-      <!-- PESTAÑA 3: CRUD Catálogo de Servicios -->
+      <!-- PESTAÑA 4: CRUD Catálogo de Servicios -->
       <section id="tab-servicios" class="panel-box" style="display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
           <div>
